@@ -20,6 +20,20 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "@/firebase/config";
+import {
+  AREA_LABEL,
+  PASOS,
+  normalizarAreas,
+  pasoDesbloqueado,
+  estadoPaso,
+  prerequisitos,
+  type Area,
+  type FlujoOrden,
+  type PasoId,
+  type RegistroPaso,
+} from "@/lib/flujo";
+import { consumirMaterialesArea } from "@/stores/useAlmacenStore";
+import { actorActual, registrarActividad } from "@/lib/actividad";
 
 // ======================
 // TYPES
@@ -189,6 +203,13 @@ export type OrdenTrabajo = {
   totalPagado: number;
   saldoPendiente: number;
 
+  /** áreas del taller por las que pasa la orden */
+  areas: Area[];
+  /** registro de aprobaciones por paso (null en órdenes antiguas) */
+  flujo: FlujoOrden | null;
+  /** MANUAL | LAIA (chatbot) */
+  origen?: string | null;
+
   controlCalidad?: {
     aprobado: boolean;
     observaciones?: string | null;
@@ -212,6 +233,7 @@ export type OrdenTrabajo = {
 
 export type CrearOrdenInput = {
   placa: string;
+  areas?: Area[];
   fechaPrometida?: string;
   observaciones?: string;
   kilometraje?: number;
@@ -325,6 +347,21 @@ type OrdenesState = {
     numeroOT: string,
     estado: "BORRADOR" | "ENVIADA" | "ACEPTADA" | "RECHAZADA",
   ) => Promise<OrdenTrabajo>;
+
+  // ---- FLUJO DE APROBACIONES ----
+  actualizarAreas: (numeroOT: string, areas: Area[]) => Promise<void>;
+  iniciarPaso: (numeroOT: string, paso: PasoId) => Promise<void>;
+  aprobarPaso: (
+    numeroOT: string,
+    paso: PasoId,
+    opts?: { nota?: string; recibidoPor?: string; kilometraje?: number },
+  ) => Promise<void>;
+  observarPaso: (
+    numeroOT: string,
+    paso: PasoId,
+    nota: string,
+    opts?: { devolverA?: Area },
+  ) => Promise<void>;
 };
 
 const COL = "ordenes";
@@ -426,7 +463,31 @@ function toDate(value: unknown): Date | null {
   return new Date(value as string);
 }
 
-function mapOrden(id: string, data: Record<string, unknown>): OrdenTrabajo {
+function mapFlujo(raw: unknown): FlujoOrden | null {
+  if (!raw || typeof raw !== "object") return null;
+  const out: FlujoOrden = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!(k in PASOS) || !v || typeof v !== "object") continue;
+    const r = v as Record<string, unknown>;
+    out[k as PasoId] = {
+      estado: (r.estado as RegistroPaso["estado"]) || "PENDIENTE",
+      porUid: (r.porUid as string) || null,
+      porNombre: (r.porNombre as string) || null,
+      inicio: toDate(r.inicio),
+      fin: toDate(r.fin),
+      nota: (r.nota as string) || null,
+      consumo: Array.isArray(r.consumo)
+        ? (r.consumo as RegistroPaso["consumo"])
+        : null,
+    };
+  }
+  return out;
+}
+
+export function mapOrden(
+  id: string,
+  data: Record<string, unknown>,
+): OrdenTrabajo {
   const cc = data.controlCalidad as Record<string, unknown> | null | undefined;
   const ent = data.entrega as Record<string, unknown> | null | undefined;
 
@@ -451,6 +512,9 @@ function mapOrden(id: string, data: Record<string, unknown>): OrdenTrabajo {
     total: Number(data.total) || 0,
     totalPagado: Number(data.totalPagado) || 0,
     saldoPendiente: Number(data.saldoPendiente) || 0,
+    areas: normalizarAreas(data.areas),
+    flujo: mapFlujo(data.flujo),
+    origen: (data.origen as string) || null,
     controlCalidad: cc
       ? {
           aprobado: !!cc.aprobado,
@@ -670,6 +734,9 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
         ? Timestamp.fromDate(new Date(data.fechaPrometida))
         : null,
       estado: "BORRADOR" as EstadoOT,
+      areas: normalizarAreas(data.areas),
+      flujo: {},
+      origen: "MANUAL",
       observaciones: data.observaciones?.trim() || null,
       kilometraje: data.kilometraje ?? null,
       nivelCombustible: data.nivelCombustible?.trim() || null,
@@ -689,6 +756,14 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
     };
 
     await setDoc(ref, payload);
+
+    registrarActividad({
+      tipo: "ORDEN",
+      mensaje: `Nueva orden ${numero} creada manualmente`,
+      ordenNumero: numero,
+      placa,
+      color: "#38bdf8",
+    });
 
     const snap = await getDoc(ref);
     return mapOrden(ref.id, snap.data() as Record<string, unknown>);
@@ -886,6 +961,14 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
     });
 
     await recalcularPagos(orden.id, orden.total);
+
+    registrarActividad({
+      tipo: "PAGO",
+      mensaje: `Pago de S/ ${data.monto.toFixed(2)} (${metodo}) registrado`,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      color: "#2dd4bf",
+    });
 
     return get().obtenerResumenPagos(data.numeroOT);
   },
@@ -1220,5 +1303,251 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
     const actualizada = await get().findByNumero(numeroOT);
     if (!actualizada) throw new Error(`Orden ${numeroOT} no encontrada`);
     return actualizada;
+  },
+
+  // ======================
+  // FLUJO DE APROBACIONES
+  // ======================
+  actualizarAreas: async (numeroOT, areas) => {
+    const orden = await get().findByNumero(numeroOT);
+    if (!orden) throw new Error(`Orden ${numeroOT} no encontrada`);
+    const nuevas = normalizarAreas(areas);
+
+    // No se puede quitar un área que ya empezó
+    for (const a of orden.areas) {
+      const est = estadoPaso(orden, a);
+      if (!nuevas.includes(a) && est !== "PENDIENTE") {
+        throw new Error(
+          `No se puede quitar ${AREA_LABEL[a]}: ya está ${est === "APROBADO" ? "aprobada" : "en curso"}`,
+        );
+      }
+    }
+
+    await updateDoc(doc(db, COL, orden.id), {
+      areas: nuevas,
+      actualizadoEn: serverTimestamp(),
+    });
+    registrarActividad({
+      tipo: "ORDEN",
+      mensaje: `Áreas actualizadas: ${nuevas.map((a) => AREA_LABEL[a]).join(", ") || "ninguna"}`,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+    });
+  },
+
+  iniciarPaso: async (numeroOT, paso) => {
+    const orden = await get().findByNumero(numeroOT);
+    if (!orden) throw new Error(`Orden ${numeroOT} no encontrada`);
+    const cfg = PASOS[paso];
+    if (!cfg.conProceso) throw new Error(`${cfg.label} no tiene fase de proceso`);
+    if (orden.estado === "CANCELADA") throw new Error("La orden está cancelada");
+    if (!pasoDesbloqueado(orden, paso)) {
+      const faltan = prerequisitos(orden, paso)
+        .filter((p) => estadoPaso(orden, p) !== "APROBADO")
+        .map((p) => PASOS[p].label);
+      throw new Error(`Primero se debe aprobar: ${faltan.join(", ")}`);
+    }
+    const actual = orden.flujo?.[paso];
+    if (actual?.estado === "EN_PROCESO") return;
+    if (actual?.estado === "APROBADO") throw new Error(`${cfg.label} ya fue aprobado`);
+
+    const actor = actorActual();
+
+    // Consumo de materiales solo la primera vez que inicia el área
+    let consumo = actual?.consumo ?? null;
+    if (cfg.area && !consumo) {
+      consumo = await consumirMaterialesArea({
+        ordenId: orden.id,
+        ordenNumero: orden.numero,
+        placa: orden.placa,
+        area: cfg.area,
+      });
+    }
+
+    await updateDoc(doc(db, COL, orden.id), {
+      [`flujo.${paso}`]: {
+        estado: "EN_PROCESO",
+        porUid: actor.uid,
+        porNombre: actor.nombre,
+        inicio: actual?.inicio ? Timestamp.fromDate(actual.inicio) : Timestamp.now(),
+        fin: null,
+        nota: actual?.nota ?? null,
+        consumo: consumo ?? [],
+      },
+      estado: orden.estado === "COTIZADA" || orden.estado === "BORRADOR"
+        ? "EN_PROCESO"
+        : orden.estado,
+      actualizadoEn: serverTimestamp(),
+    });
+
+    registrarActividad({
+      tipo: "FLUJO",
+      mensaje: `${cfg.label}: se inició el trabajo`,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      paso,
+      color: cfg.hex,
+    });
+  },
+
+  aprobarPaso: async (numeroOT, paso, opts = {}) => {
+    let orden = await get().findByNumero(numeroOT);
+    if (!orden) throw new Error(`Orden ${numeroOT} no encontrada`);
+    const cfg = PASOS[paso];
+    if (orden.estado === "CANCELADA") throw new Error("La orden está cancelada");
+    if (!pasoDesbloqueado(orden, paso)) {
+      const faltan = prerequisitos(orden, paso)
+        .filter((p) => estadoPaso(orden!, p) !== "APROBADO")
+        .map((p) => PASOS[p].label);
+      throw new Error(`Primero se debe aprobar: ${faltan.join(", ")}`);
+    }
+    if (estadoPaso(orden, paso) === "APROBADO") {
+      throw new Error(`${cfg.label} ya está aprobado`);
+    }
+
+    const actor = actorActual();
+    const nota = opts.nota?.trim() || null;
+    const ref = doc(db, COL, orden.id);
+    const extra: Record<string, unknown> = {};
+
+    // Reglas específicas por paso
+    if (paso === "COTIZACION") {
+      if (!(orden.total > 0)) {
+        throw new Error("Agrega ítems a la cotización antes de aprobarla");
+      }
+      await get().cambiarEstadoCotizacion(numeroOT, "ACEPTADA");
+    }
+
+    if (cfg.area) {
+      // Si se aprueba sin haber iniciado, se descuenta el material igual
+      if (!orden.flujo?.[paso]?.consumo) {
+        await get().iniciarPaso(numeroOT, paso);
+        orden = (await get().findByNumero(numeroOT))!;
+      }
+      const restantes = orden.areas.filter(
+        (a) => a !== cfg.area && estadoPaso(orden!, a) !== "APROBADO",
+      );
+      if (restantes.length === 0) extra.estado = "CONTROL_CALIDAD";
+    }
+
+    if (paso === "CALIDAD") {
+      extra.controlCalidad = {
+        aprobado: true,
+        observaciones: nota,
+        inspector: actor.nombre,
+        fecha: Timestamp.now(),
+      };
+      extra.estado = "LISTO";
+    }
+
+    if (paso === "PAGO") {
+      if (!(orden.total > 0)) throw new Error("La orden no tiene monto");
+      if (orden.saldoPendiente > 0) {
+        throw new Error(
+          `Aún hay saldo pendiente de S/ ${orden.saldoPendiente.toFixed(2)}`,
+        );
+      }
+    }
+
+    if (paso === "ENTREGA") {
+      if (!opts.recibidoPor?.trim()) {
+        throw new Error("Indica quién recibe el vehículo");
+      }
+      // registrarEntrega valida QC y saldo, y marca ENTREGADO
+      await get().registrarEntrega({
+        numeroOT,
+        entregadoPor: actor.nombre,
+        recibidoPor: opts.recibidoPor,
+        kilometraje: opts.kilometraje,
+        observaciones: nota ?? undefined,
+        conformidad: true,
+      });
+    }
+
+    const previo = orden.flujo?.[paso];
+    await updateDoc(ref, {
+      [`flujo.${paso}`]: {
+        estado: "APROBADO",
+        porUid: actor.uid,
+        porNombre: actor.nombre,
+        inicio: previo?.inicio ? Timestamp.fromDate(previo.inicio) : Timestamp.now(),
+        fin: Timestamp.now(),
+        nota,
+        consumo: previo?.consumo ?? null,
+      },
+      ...extra,
+      actualizadoEn: serverTimestamp(),
+    });
+
+    registrarActividad({
+      tipo: "FLUJO",
+      mensaje: `Se aprobó ${cfg.label}${nota ? ` · "${nota}"` : ""}`,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      paso,
+      color: cfg.hex,
+    });
+  },
+
+  observarPaso: async (numeroOT, paso, nota, opts = {}) => {
+    if (!nota?.trim()) throw new Error("Escribe el motivo de la observación");
+    const orden = await get().findByNumero(numeroOT);
+    if (!orden) throw new Error(`Orden ${numeroOT} no encontrada`);
+    const cfg = PASOS[paso];
+    if (estadoPaso(orden, paso) === "APROBADO" && paso !== "CALIDAD") {
+      throw new Error(`${cfg.label} ya está aprobado`);
+    }
+    const actor = actorActual();
+    const update: Record<string, unknown> = {
+      actualizadoEn: serverTimestamp(),
+    };
+    const previo = orden.flujo?.[paso];
+
+    if (paso === "CALIDAD" && opts.devolverA) {
+      // Devuelve el trabajo al área: el área queda observada
+      // y calidad vuelve a pendiente hasta que el área re-apruebe.
+      const area = opts.devolverA;
+      const prevArea = orden.flujo?.[area];
+      update[`flujo.${area}`] = {
+        estado: "OBSERVADO",
+        porUid: actor.uid,
+        porNombre: actor.nombre,
+        inicio: prevArea?.inicio ? Timestamp.fromDate(prevArea.inicio) : null,
+        fin: null,
+        nota: `Devuelto por calidad: ${nota.trim()}`,
+        consumo: prevArea?.consumo ?? null,
+      };
+      update.controlCalidad = null;
+      update[`flujo.CALIDAD`] = {
+        estado: "PENDIENTE",
+        porUid: actor.uid,
+        porNombre: actor.nombre,
+        nota: nota.trim(),
+      };
+      update.estado = "EN_PROCESO";
+    } else {
+      update[`flujo.${paso}`] = {
+        estado: "OBSERVADO",
+        porUid: actor.uid,
+        porNombre: actor.nombre,
+        inicio: previo?.inicio ? Timestamp.fromDate(previo.inicio) : null,
+        fin: null,
+        nota: nota.trim(),
+        consumo: previo?.consumo ?? null,
+      };
+    }
+
+    await updateDoc(doc(db, COL, orden.id), update);
+
+    registrarActividad({
+      tipo: "FLUJO",
+      mensaje: opts.devolverA
+        ? `Calidad devolvió a ${AREA_LABEL[opts.devolverA]}: "${nota.trim()}"`
+        : `Observación en ${cfg.label}: "${nota.trim()}"`,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      paso,
+      color: "#f43f5e",
+    });
   },
 }));

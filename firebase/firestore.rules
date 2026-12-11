@@ -1,0 +1,182 @@
+rules_version = '2';
+// Reglas de Firestore — Renova Car
+// Publicadas con el Admin SDK. Las rutas /api (Admin SDK) NO pasan por estas
+// reglas: la gestión de cuentas y la auditoría solo se escriben desde el servidor.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ======================
+    // HELPERS
+    // ======================
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath() {
+      return /databases/$(database)/documents/usuarios/$(request.auth.uid);
+    }
+
+    function userDoc() {
+      return get(userPath()).data;
+    }
+
+    function isActive() {
+      return signedIn()
+        && exists(userPath())
+        && userDoc().activo != false;
+    }
+
+    function roles() {
+      return userDoc().roles;
+    }
+
+    function isSuper() {
+      return isActive() && 'superadmin' in roles();
+    }
+
+    // admin y superadmin operan todo el negocio
+    function isAdmin() {
+      return isActive() && roles().hasAny(['admin', 'superadmin']);
+    }
+
+    // admin/superadmin o cualquiera de los roles indicados
+    function hasAny(rs) {
+      return isActive() && (isAdmin() || roles().hasAny(rs));
+    }
+
+    function canRead() {
+      return isActive();
+    }
+
+    // Solo cambian estos campos
+    function soloCambia(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // ======================
+    // USUARIOS (roles/activo/email solo vía Admin SDK)
+    // ======================
+    match /usuarios/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Primer login: perfil propio como viewer
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.email is string
+        && request.resource.data.keys().hasOnly([
+          'email', 'nombre', 'roles', 'activo', 'creadoEn', 'actualizadoEn', 'uid'
+        ])
+        && request.resource.data.roles == ['viewer']
+        && request.resource.data.activo == true;
+
+      // El propio usuario solo puede cambiar su nombre
+      allow update: if isActive()
+        && request.auth.uid == uid
+        && soloCambia(['nombre', 'actualizadoEn']);
+
+      allow delete: if false;
+    }
+
+    // Auditoría de cuentas: solo servidor
+    match /auditoriaUsuarios/{id} {
+      allow read, write: if false;
+    }
+
+    // ======================
+    // CLIENTES / VEHÍCULOS
+    // ======================
+    match /clientes/{id} {
+      allow read: if canRead();
+      allow create, update, delete: if hasAny(['comercial']);
+    }
+
+    match /vehiculos/{id} {
+      allow read: if canRead();
+      allow create, update, delete: if hasAny(['comercial']);
+    }
+
+    // ======================
+    // CATÁLOGO (precios: comercial · recetas/área: almacén)
+    // ======================
+    match /catalogo/{id} {
+      allow read: if canRead();
+      allow create, delete: if hasAny(['comercial', 'almacen']);
+      allow update: if hasAny(['comercial', 'almacen'])
+        // al agregar un ítem a la cotización se incrementa "usos"
+        || (hasAny(['taller']) && soloCambia(['usos']));
+    }
+
+    // ======================
+    // ÓRDENES + subcolecciones
+    // ======================
+    match /ordenes/{ordenId} {
+      allow read: if canRead();
+      allow create: if hasAny(['comercial', 'taller']);
+      // Cada área aprueba su paso del flujo (la lógica valida el permiso)
+      allow update: if hasAny([
+        'comercial', 'taller', 'mecanica', 'planchado', 'pintura',
+        'calidad', 'finanzas'
+      ]);
+      allow delete: if isAdmin();
+
+      match /items/{itemId} {
+        allow read: if canRead();
+        allow write: if hasAny(['comercial']);
+      }
+
+      match /pagos/{pagoId} {
+        allow read: if canRead();
+        allow write: if hasAny(['finanzas']);
+      }
+
+      match /etapas/{etapaId} {
+        allow read: if canRead();
+        allow write: if hasAny(['taller', 'mecanica', 'planchado', 'pintura']);
+      }
+    }
+
+    match /contadores/{id} {
+      allow read: if canRead();
+      allow write: if hasAny(['comercial', 'taller']);
+    }
+
+    // ======================
+    // ALMACÉN
+    // ======================
+    match /materiales/{id} {
+      allow read: if canRead();
+      allow create, delete: if hasAny(['almacen']);
+      // almacén edita todo; las áreas solo descuentan stock (consumo por receta)
+      allow update: if hasAny(['almacen'])
+        || (hasAny(['taller', 'mecanica', 'planchado', 'pintura'])
+            && soloCambia(['stock', 'actualizadoEn']));
+    }
+
+    match /movimientosAlmacen/{id} {
+      allow read: if canRead();
+      allow create: if hasAny(['almacen'])
+        || (hasAny(['taller', 'mecanica', 'planchado', 'pintura'])
+            && request.resource.data.tipo == 'SALIDA');
+      // el historial no se edita ni se borra
+      allow update, delete: if false;
+    }
+
+    // ======================
+    // ACTIVIDAD (feed en vivo)
+    // ======================
+    match /actividad/{id} {
+      allow read: if canRead();
+      allow create: if isActive()
+        && request.resource.data.mensaje is string
+        && request.resource.data.mensaje.size() < 500;
+      allow update, delete: if false;
+    }
+
+    // ======================
+    // DEFAULT: denegar resto
+    // ======================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

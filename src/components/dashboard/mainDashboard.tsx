@@ -46,6 +46,7 @@ import { formatDate } from "date-fns";
 import { useClientesStore } from "@/stores/useClientesStore";
 import { useVehiculosStore } from "@/stores/useVehiculosStore";
 import { useOrdenesStore } from "@/stores/useOrdenesStore";
+import AvanceOverview from "@/components/dashboard/avanceOverview";
 
 const COLORES_ESTADO: Record<string, string> = {
   BORRADOR: "#94a3b8",
@@ -63,6 +64,9 @@ const formatoSoles = (n: number) =>
     currency: "PEN",
     minimumFractionDigits: 0,
   }).format(n);
+
+const now = new Date();
+const initialDate = formatDate(now, "yyyy-MM-dd");
 
 function KpiCard({
   title,
@@ -109,8 +113,8 @@ function KpiCard({
 
 export default function MainDashboard() {
   const [filtros, setFiltros] = useState<StatsFiltros>({
-    desde: "",
-    hasta: "",
+    desde: initialDate,
+    hasta: initialDate,
     estado: "",
     placa: "",
   });
@@ -124,7 +128,12 @@ export default function MainDashboard() {
   const computeDashboard = useStatsStore((s) => s.computeDashboard);
   const aplicarFiltros = () => setAplicados({ ...filtros });
   const limpiarFiltros = () => {
-    const vacios = { desde: "", hasta: "", estado: "", placa: "" };
+    const vacios = {
+      desde: initialDate,
+      hasta: initialDate,
+      estado: "",
+      placa: "",
+    };
     setFiltros(vacios);
     setAplicados({});
   };
@@ -141,7 +150,7 @@ export default function MainDashboard() {
     })) || [];
 
   return (
-    <div className="flex-1 w-full h-screen flex flex-col p-6 gap-4">
+    <div className="flex-1 w-full min-h-full flex flex-col p-4 md:p-6 gap-4">
       {/* Header */}
       <div className="flex h-16 flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0">
         <div>
@@ -150,6 +159,14 @@ export default function MainDashboard() {
             Resumen operativo de Renova Car Service
           </p>
         </div>
+      </div>
+
+      {/* Avance en vivo (flujo, áreas, almacén, actividad) */}
+      <AvanceOverview />
+
+      <div className="flex items-center gap-3 pt-2 shrink-0">
+        <p className="text-xs uppercase tracking-wider text-white/40">Estadísticas por período</p>
+        <div className="h-px flex-1 bg-white/10" />
       </div>
 
       {/* Filtros */}

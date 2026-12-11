@@ -1,10 +1,5 @@
-export type AppRole =
-  | "admin"
-  | "comercial"
-  | "taller"
-  | "calidad"
-  | "finanzas"
-  | "viewer";
+export type { AppRole } from "@/lib/roles";
+import type { AppRole } from "@/lib/roles";
 
 export type AppUser = {
   uid: string;

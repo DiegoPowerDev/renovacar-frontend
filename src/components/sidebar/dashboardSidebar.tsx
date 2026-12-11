@@ -1,220 +1,252 @@
 "use client";
 
-import { useEffect } from "react";
-import { Menu, PanelLeftClose, PanelLeft, LogOut, X } from "lucide-react";
+import { useEffect, useMemo } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDashboardStore } from "@/stores/dashboardStore";
-import { screens } from "@/content/screens";
+import { screens, type GrupoMenu, type Screens } from "@/content/screens";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { useRouter } from "next/navigation";
-import Image from "next/image";
+import { useOrdenesStore } from "@/stores/useOrdenesStore";
+import { useAlmacenStore, nivelStock } from "@/stores/useAlmacenStore";
+import { puedeActuar } from "@/lib/flujo";
+import { ALL_ROLES, ROLE_INFO } from "@/lib/roles";
+
+const GRUPOS: GrupoMenu[] = ["Operación", "Gestión", "Cuenta"];
+
+function Logo({ compact }: { compact: boolean }) {
+  return (
+    <div className={cn("flex items-center min-w-0", compact && "justify-center")}>
+      {compact ? (
+        <div className="size-9 rounded-lg bg-white overflow-hidden shrink-0" title="Renova Car">
+          <Image src="/logo.webp" width={122} height={36} alt="Renova Car" className="h-9 w-auto max-w-none object-cover object-left" priority />
+        </div>
+      ) : (
+        <div className="h-10 rounded-lg bg-white px-2 flex items-center shrink-0">
+          <Image src="/logo.webp" width={122} height={36} alt="Renova Car" className="h-8 w-auto object-contain" priority />
+        </div>
+      )}
+    </div>
+  )
+}
+
 
 export default function DashboardSidebar() {
   const router = useRouter();
   const { setSection, section, open, setOpen } = useDashboardStore();
+  const mobileOpen = useDashboardStore((s) => s.mobileOpen);
+  const setMobileOpen = useDashboardStore((s) => s.setMobileOpen);
   const can = useAuthStore((s) => s.can);
   const profile = useAuthStore((s) => s.profile);
   const logout = useAuthStore((s) => s.logout);
 
-  // mobile drawer
-  const mobileOpen = useDashboardStore((s) => s.mobileOpen);
-  const setMobileOpen = useDashboardStore((s) => s.setMobileOpen);
-
-  const visibleScreens = screens.filter(
-    (s) => s.enable && (!s.permission || can(s.permission)),
+  // Contadores en vivo
+  const ordenes = useOrdenesStore((s) => s.ordenes);
+  const materiales = useAlmacenStore((s) => s.materiales);
+  const badges = useMemo<Record<string, { n: number; cls: string; title: string }>>(
+    () => ({
+      tablero: {
+        n: ordenes.filter((o) => puedeActuar(o, can)).length,
+        cls: "bg-emerald-500 text-black",
+        title: "Pasos que puedes aprobar",
+      },
+      "almacén": {
+        n: materiales.filter((m) => m.activo && nivelStock(m) !== "OK").length,
+        cls: "bg-orange-500 text-black",
+        title: "Materiales por reponer",
+      },
+    }),
+    [ordenes, materiales, can],
   );
 
-  useEffect(() => {
-    setMobileOpen?.(false);
-  }, [section, setMobileOpen]);
+  const visibles = screens.filter((s) => s.enable && (!s.permission || can(s.permission)));
 
-  const handleNav = (title: string) => {
-    setSection(title.toLowerCase());
+  useEffect(() => {
     setMobileOpen(false);
-  };
+  }, [section, setMobileOpen]);
 
   const handleLogout = async () => {
     await logout();
     router.replace("/login");
   };
 
-  const NavItems = ({ compact = false }: { compact?: boolean }) => (
-    <nav className="flex flex-col gap-0.5 w-full px-2 py-2">
-      {visibleScreens.map((item) => {
-        const active = section === item.title.toLowerCase();
-        return (
-          <button
-            key={item.title}
-            type="button"
-            onClick={() => handleNav(item.title)}
-            className={cn(
-              "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
-              compact && "justify-center px-2",
-              active
-                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                : "text-white/70 hover:bg-white/5 hover:text-white border border-transparent",
-            )}
+  const rolPrincipal = ALL_ROLES.find((r) => profile?.roles.includes(r)) ?? "viewer";
+  const rolInfo = ROLE_INFO[rolPrincipal];
+  const iniciales = (profile?.nombre || profile?.email || "?")
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+
+  const renderItem = (item: Screens, compact: boolean) => {
+    const key = item.title.toLowerCase();
+    const active = section === key;
+    const badge = badges[key];
+    return (
+      <button
+        key={item.title}
+        type="button"
+        onClick={() => setSection(item.title)}
+        title={compact ? item.title : undefined}
+        className={cn(
+          "group relative w-full flex items-center gap-3 rounded-lg h-9 text-[13px] transition-colors",
+          compact ? "justify-center px-0" : "px-3",
+          active ? "bg-white/[0.08] text-white" : "text-white/55 hover:bg-white/[0.04] hover:text-white",
+        )}
+      >
+        {/* indicador del ítem activo */}
+        <span
+          className={cn(
+            "absolute left-0 top-1/2 -translate-y-1/2 w-[3px] rounded-r-full bg-emerald-400 transition-all duration-300",
+            active ? "h-5 opacity-100" : "h-0 opacity-0",
+          )}
+        />
+        <span className="relative shrink-0">
+          <item.icon size={18} className={cn("transition-colors", active ? "text-emerald-400" : "group-hover:text-white")} />
+          {compact && badge && badge.n > 0 && (
+            <span className={cn("absolute -top-1 -right-1.5 size-2 rounded-full ring-2 ring-zinc-950 rv-pop", badge.cls)} />
+          )}
+        </span>
+        {!compact && <span className="truncate flex-1 text-left">{item.title}</span>}
+        {!compact && badge && badge.n > 0 && (
+          <span
+            key={badge.n}
+            title={badge.title}
+            className={cn("min-w-5 h-5 px-1.5 rounded-full text-[10px] font-semibold flex items-center justify-center tabular-nums rv-pop", badge.cls)}
           >
-            <item.icon size={20} className="shrink-0" />
-            {!compact && (
-              <span className="truncate font-medium">{item.title}</span>
+            {badge.n}
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  const renderNav = (compact: boolean) => (
+    <nav className="flex flex-col gap-5 w-full px-3 py-2">
+      {GRUPOS.map((g) => {
+        const items = visibles.filter((s) => s.grupo === g);
+        if (!items.length) return null;
+        return (
+          <div key={g} className="flex flex-col gap-0.5">
+            {compact ? (
+              <div className="h-px bg-white/5 mx-2 mb-2" />
+            ) : (
+              <p className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-white/30">{g}</p>
             )}
-          </button>
+            {items.map((item) => renderItem(item, compact))}
+          </div>
         );
       })}
     </nav>
   );
 
-  return (
-    <>
-      {/* ========== DESKTOP ========== */}
-      <aside
-        className={cn(
-          "hidden md:flex flex-col h-full shrink-0 border-r border-white/10 bg-stone-500/15 backdrop-blur-lg transition-all duration-300",
-          open ? "w-56" : "w-[72px]",
-        )}
+  const renderUser = (compact: boolean) => (
+    <div className={cn("flex items-center gap-3 rounded-xl p-2", !compact && "bg-white/[0.03] border border-white/5")}>
+      <button
+        type="button"
+        onClick={() => setSection("Perfil")}
+        title="Mi perfil"
+        className="size-9 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 border transition hover:brightness-125"
+        style={{ color: rolInfo.hex, borderColor: `${rolInfo.hex}66`, backgroundColor: `${rolInfo.hex}1f` }}
       >
-        {/* Logo */}
-        <div
-          className={cn(
-            "flex items-center h-16 px-3 shrink-0",
-            open ? "justify-start" : "justify-center",
-          )}
-        >
-          {open ? (
-            <Image
-              src="/logo.webp"
-              width={120}
-              height={40}
-              alt="Renova"
-              className="h-9 w-auto object-contain bg-white rounded-lg p-1"
-              priority
-            />
-          ) : (
-            <Image
-              src="/logo.webp"
-              width={36}
-              height={36}
-              alt="Renova"
-              className="h-9 w-9 object-cover bg-white rounded-lg"
-              priority
-            />
-          )}
-        </div>
-        <div>
-          {profile && open && (
-            <p className="px-3 py-1 text-center text-lg text-white truncate">
-              Hola {profile.nombre || profile.email}
+        {iniciales}
+      </button>
+      {!compact && (
+        <>
+          <button type="button" onClick={() => setSection("Perfil")} className="min-w-0 flex-1 text-left">
+            <p className="text-[13px] text-white truncate leading-tight">{profile?.nombre || profile?.email}</p>
+            <p className="text-[11px] truncate" style={{ color: rolInfo.hex }}>
+              {rolInfo.label}
+              {profile && profile.roles.length > 1 ? ` +${profile.roles.length - 1}` : ""}
             </p>
-          )}
-        </div>
-        {/* Links */}
-        <div className="flex-1 overflow-y-auto py-2">
-          <NavItems compact={!open} />
-        </div>
-
-        {/* User + collapse */}
-        <div className="border-t border-white/30 p-2 space-y-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setOpen(!open)}
-            className={cn(
-              "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/60 hover:bg-white/5 hover:text-white transition-colors",
-              !open && "justify-center px-2",
-            )}
-          >
-            {open ? (
-              <PanelLeftClose size={20} className="shrink-0" />
-            ) : (
-              <PanelLeft size={20} className="shrink-0" />
-            )}
-            {open && <span>Contraer</span>}
           </button>
-
           <button
             type="button"
             onClick={handleLogout}
-            className={cn(
-              "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/60 hover:bg-rose-500/10 hover:text-rose-300 transition-colors",
-              !open && "justify-center px-2",
-            )}
+            title="Cerrar sesión"
+            className="p-2 rounded-lg text-white/40 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
           >
-            <LogOut size={20} className="shrink-0" />
-            {open && <span>Salir</span>}
+            <LogOut size={16} />
           </button>
+        </>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {/* ========== ESCRITORIO ========== */}
+      <aside
+        className={cn(
+          "relative z-20 hidden md:flex flex-col h-full shrink-0 border-r border-white/[0.06] bg-zinc-950/95 transition-[width] duration-300 ease-out",
+          open ? "w-60" : "w-[68px]",
+        )}
+      >
+        <div className={cn("flex items-center h-16 shrink-0", open ? "px-4 justify-between" : "justify-center")}>
+          <Logo compact={!open} />
+          {open && (
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              title="Contraer menú"
+              className="p-1.5 rounded-md text-white/35 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <PanelLeftClose size={16} />
+            </button>
+          )}
         </div>
+
+        {!open && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            title="Expandir menú"
+            className="mx-auto mb-2 p-1.5 rounded-md text-white/35 hover:text-white hover:bg-white/5 transition-colors"
+          >
+            <PanelLeftOpen size={16} />
+          </button>
+        )}
+
+        <div className="flex-1 overflow-y-auto rv-scroll py-1">{renderNav(!open)}</div>
+
+        <div className="p-3 border-t border-white/[0.06] shrink-0">{renderUser(!open)}</div>
       </aside>
 
-      {/* ========== MÓVIL: top bar ========== */}
-      <div className="md:hidden fixed top-0 inset-x-0 z-40 h-14 flex items-center justify-between px-3 border-b border-white/10 bg-black/80 backdrop-blur-lg">
+      {/* ========== MÓVIL: barra superior ========== */}
+      <div className="md:hidden fixed top-0 inset-x-0 z-40 h-14 flex items-center justify-between px-3 border-b border-white/[0.06] bg-zinc-950/95">
         <button
           type="button"
-          onClick={() => setMobileOpen?.(true)}
+          onClick={() => setMobileOpen(true)}
           className="p-2 rounded-lg text-white/80 hover:bg-white/10"
           aria-label="Abrir menú"
         >
           <Menu size={22} />
         </button>
-        <Image
-          src="/logo.webp"
-          width={100}
-          height={32}
-          alt="Renova"
-          className="h-8 w-auto object-contain bg-white rounded-md p-0.5"
-        />
-        <div className="w-10" /> {/* balance */}
+        <Logo compact={false} />
+        <div className="w-10" />
       </div>
 
-      {/* ========== MÓVIL: drawer ========== */}
+      {/* ========== MÓVIL: cajón ========== */}
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-50 flex">
-          {/* overlay */}
           <button
             type="button"
-            className="absolute inset-0 bg-black/60"
-            onClick={() => setMobileOpen?.(false)}
+            className="absolute inset-0 bg-black/70 rv-fade-in"
+            onClick={() => setMobileOpen(false)}
             aria-label="Cerrar menú"
           />
-          {/* panel */}
-          <div className="relative z-10 flex flex-col w-[min(100%,280px)] h-full bg-zinc-950 border-r border-white/10 shadow-xl animate-in slide-in-from-left duration-200">
-            <div className="flex items-center justify-between h-14 px-3 border-b border-white/10">
-              <Image
-                src="/logo.webp"
-                width={100}
-                height={32}
-                alt="Renova"
-                className="h-8 w-auto object-contain bg-white rounded-md p-0.5"
-              />
-              <button
-                type="button"
-                onClick={() => setMobileOpen?.(false)}
-                className="p-2 rounded-lg text-white/70 hover:bg-white/10"
-              >
+          <div className="relative z-10 flex flex-col w-[min(86%,300px)] h-full bg-zinc-950 border-r border-white/10 shadow-2xl animate-in slide-in-from-left duration-200">
+            <div className="flex items-center justify-between h-16 px-4 border-b border-white/[0.06]">
+              <Logo compact={false} />
+              <button type="button" onClick={() => setMobileOpen(false)} className="p-2 rounded-lg text-white/60 hover:bg-white/10" aria-label="Cerrar">
                 <X size={20} />
               </button>
             </div>
-
-            <div className="flex-1 overflow-y-auto py-2">
-              <div>
-                {profile && (
-                  <p className="px-3 py-1 text-center text-lg text-white truncate">
-                    Hola {profile.nombre || profile.email}
-                  </p>
-                )}
-              </div>
-              <NavItems />
-            </div>
-
-            <div className="border-t border-white/10 p-3 space-y-1">
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-rose-300/90 hover:bg-rose-500/10"
-              >
-                <LogOut size={20} />
-                Salir
-              </button>
-            </div>
+            <div className="flex-1 overflow-y-auto py-3">{renderNav(false)}</div>
+            <div className="p-3 border-t border-white/[0.06]">{renderUser(false)}</div>
           </div>
         </div>
       )}

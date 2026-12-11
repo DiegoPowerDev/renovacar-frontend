@@ -13,12 +13,15 @@ interface EmberParticlesProps {
   sizeRange?: [number, number];
   /** Rango de velocidad [mínima, máxima] */
   speedRange?: [number, number];
-  /** Cantidad de difuminado (Glow / Shadow Blur) */
-  blur?: number;
+  /** Halo alrededor de la partícula (multiplicador de tamaño; 0 = sin halo).
+   *  Se dibuja con opacidad, no con shadowBlur, que es muy costoso. */
+  glow?: number;
   /** Opacidad máxima de las partículas (0 a 1) */
   maxOpacity?: number;
   /** Oscilación / Deriva horizontal u oscilante */
   driftFactor?: number;
+  /** Posición del canvas (por defecto cubre la ventana, detrás del contenido) */
+  className?: string;
 }
 
 interface Particle {
@@ -33,15 +36,21 @@ interface Particle {
   maxLife: number;
 }
 
+// Constantes fuera del componente: si fueran literales en los parámetros,
+// cada render crearía arrays nuevos y reiniciaría la animación.
+const DEFAULT_SIZE: [number, number] = [0.2, 3.5];
+const DEFAULT_SPEED: [number, number] = [0.2, 1.2];
+
 export default function EmberParticles({
   count = 25,
   color = "#FF4242",
   direction = "down",
-  sizeRange = [0.2, 3.5],
-  speedRange = [0.2, 1.2],
-  blur = 100,
+  sizeRange = DEFAULT_SIZE,
+  speedRange = DEFAULT_SPEED,
+  glow = 3,
   maxOpacity = 0.5,
   driftFactor = 3,
+  className = "fixed inset-0 z-0",
 }: EmberParticlesProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -114,6 +123,10 @@ export default function EmberParticles({
     let animationId: number;
 
     function animate() {
+      if (document.hidden) {
+        animationId = requestAnimationFrame(animate);
+        return;
+      }
       ctx!.clearRect(0, 0, width, height);
 
       for (const p of particles) {
@@ -151,16 +164,18 @@ export default function EmberParticles({
 
         p.opacity = Math.max(0, Math.min(1, p.opacity)) * maxOpacity;
 
-        // Dibujar partícula
+        // Halo suave (solo opacidad, sin shadowBlur)
+        if (glow > 0) {
+          ctx!.beginPath();
+          ctx!.arc(p.x, p.y, p.size * glow, 0, Math.PI * 2);
+          ctx!.fillStyle = `rgba(${rgbColor}, ${p.opacity * 0.15})`;
+          ctx!.fill();
+        }
+
+        // Partícula
         ctx!.beginPath();
         ctx!.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx!.fillStyle = `rgba(${rgbColor}, ${p.opacity})`;
-
-        if (blur > 0) {
-          ctx!.shadowBlur = blur;
-          ctx!.shadowColor = `rgba(${rgbColor}, ${p.opacity})`;
-        }
-
         ctx!.fill();
 
         // Evaluar si salió de los bordes para reiniciar
@@ -187,7 +202,7 @@ export default function EmberParticles({
     direction,
     sizeRange,
     speedRange,
-    blur,
+    glow,
     maxOpacity,
     driftFactor,
   ]);
@@ -195,7 +210,7 @@ export default function EmberParticles({
   return (
     <canvas
       ref={canvasRef}
-      className="pointer-events-none fixed inset-0 z-20"
+      className={`pointer-events-none ${className}`}
       aria-hidden="true"
     />
   );

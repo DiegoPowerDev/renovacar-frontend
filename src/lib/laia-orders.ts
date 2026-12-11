@@ -1,5 +1,6 @@
 // lib/laia-orders.ts
 import { Firestore, FieldValue, Timestamp } from "firebase-admin/firestore";
+import { normalizarAreas, type Area } from "@/lib/flujo";
 
 export type LaiaPayload = {
   evento?: string;
@@ -18,7 +19,11 @@ export type LaiaPayload = {
     color?: string;
     vin?: string;
   };
+  /** áreas del taller: ["PLANCHADO", "PINTURA", "MECANICA"] */
+  areas?: string[];
   items?: Array<{
+    /** id del servicio en el catálogo (permite descontar materiales) */
+    servicioCatalogoId?: string;
     nombre: string;
     descripcion?: string;
     cantidad?: number;
@@ -182,6 +187,7 @@ export async function crearOrdenDesdeLaia(db: Firestore, body: LaiaPayload) {
       precioUnitario: it.precioUnitario,
       descuento,
       subtotal: Math.max(line, 0),
+      servicioCatalogoId: it.servicioCatalogoId || null,
       creadoEn: Timestamp.now(),
     };
   });
@@ -193,6 +199,17 @@ export async function crearOrdenDesdeLaia(db: Firestore, body: LaiaPayload) {
 
   const numero = await generarNumeroOT(db);
   const ordenRef = db.collection("ordenes").doc(numero);
+
+  // Áreas: las indicadas + las que se deducen de los servicios del catálogo
+  const areasSet = new Set<Area>(normalizarAreas(body.areas));
+  const idsServicios = [
+    ...new Set(items.map((i) => i.servicioCatalogoId).filter(Boolean)),
+  ] as string[];
+  for (const id of idsServicios) {
+    const s = await db.collection("catalogo").doc(id).get();
+    const area = normalizarAreas([s.data()?.area])[0];
+    if (area) areasSet.add(area);
+  }
 
   await ordenRef.set({
     numero,
@@ -216,7 +233,10 @@ export async function crearOrdenDesdeLaia(db: Firestore, body: LaiaPayload) {
     saldoPendiente,
     controlCalidad: null,
     entrega: null,
-    origen: "laia",
+    origen: "LAIA",
+    areas: normalizarAreas([...areasSet]),
+    // Flujo vacío: recepción queda pendiente hasta que llegue el vehículo
+    flujo: {},
     creadoEn: FieldValue.serverTimestamp(),
     actualizadoEn: FieldValue.serverTimestamp(),
   });

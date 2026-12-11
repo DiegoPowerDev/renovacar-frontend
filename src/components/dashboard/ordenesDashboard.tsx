@@ -50,6 +50,16 @@ import {
 } from "lucide-react";
 import { formatDate } from "date-fns";
 import { useAuthStore } from "@/stores/useAuthStore";
+import FlujoTimeline from "@/components/flujo/FlujoTimeline";
+import { FlujoSegmentos, AreaChip } from "@/components/kit";
+import {
+  AREAS,
+  AREA_LABEL,
+  PASOS,
+  estadoPaso,
+  resumenFlujo,
+  type Area,
+} from "@/lib/flujo";
 
 const ESTADOS: EstadoOT[] = [
   "BORRADOR",
@@ -104,7 +114,7 @@ function OrdenCard({
     <button
       type="button"
       onClick={() => onClick(data)}
-      className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm hover:bg-white/10 hover:border-emerald-500/40 transition-all duration-200 text-left w-full"
+      className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-emerald-500/40 transition-all duration-200 text-left w-full"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -124,7 +134,7 @@ function OrdenCard({
             color,
           }}
         >
-          {data.estado}
+          {data.estado.replace(/_/g, " ")}
         </span>
       </div>
 
@@ -147,6 +157,23 @@ function OrdenCard({
         </div>
       </div>
 
+      {data.areas.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {data.areas.map((a) => (
+            <AreaChip key={a} area={a} estado={estadoPaso(data, a)} />
+          ))}
+        </div>
+      )}
+      {data.estado !== "CANCELADA" && (
+        <div>
+          <div className="flex justify-between text-[10px] text-white/40 mb-1">
+            <span>Avance</span>
+            <span className="tabular-nums">{resumenFlujo(data).progreso}%</span>
+          </div>
+          <FlujoSegmentos resumen={resumenFlujo(data)} size="sm" />
+        </div>
+      )}
+
       <div className="flex items-center justify-between pt-3 border-t border-white/10 text-sm">
         <div className="flex items-center gap-1.5 text-white/50">
           <Banknote size={14} />
@@ -154,7 +181,9 @@ function OrdenCard({
         </div>
         <div className="text-right">
           <p className="font-semibold text-white">{formatoSoles(data.total)}</p>
-          {data.saldoPendiente > 0 ? (
+          {!(data.total > 0) ? (
+            <p className="text-[11px] text-white/40">Sin cotizar</p>
+          ) : data.saldoPendiente > 0 ? (
             <p className="text-[11px] text-rose-400">
               Saldo {formatoSoles(data.saldoPendiente)}
             </p>
@@ -263,6 +292,7 @@ export default function OrdenesDashboard() {
   const [busquedaPlaca, setBusquedaPlaca] = useState("");
   const [obsCreate, setObsCreate] = useState("");
   const [kmCreate, setKmCreate] = useState("");
+  const [areasCreate, setAreasCreate] = useState<Area[]>([]);
   const [createError, setCreateError] = useState("");
 
   // Form nuevo ítem
@@ -341,7 +371,7 @@ export default function OrdenesDashboard() {
     setSeleccionada(ot);
     setEstadoEdit(ot.estado);
     setDetailError("");
-    setTab("resumen");
+    setTab("flujo");
     setCotizacion(null);
     setResumenPagos(null);
     setResumenEtapas(null);
@@ -416,6 +446,7 @@ export default function OrdenesDashboard() {
     setBusquedaPlaca("");
     setObsCreate("");
     setKmCreate("");
+    setAreasCreate([]);
     setCreateError("");
     setOpenCreate(true);
   };
@@ -432,6 +463,7 @@ export default function OrdenesDashboard() {
         placa: placaCreate.trim().toUpperCase(),
         observaciones: obsCreate.trim() || undefined,
         kilometraje: kmCreate ? Number(kmCreate) : undefined,
+        areas: areasCreate,
       };
       const ot = await crearDesdePlaca(input);
       setOpenCreate(false);
@@ -694,6 +726,7 @@ export default function OrdenesDashboard() {
   }, [ordenes, seleccionada?.id]);
 
   const tabs = [
+    { value: "flujo", label: "Flujo", show: true },
     { value: "resumen", label: "Resumen", show: true },
     { value: "cotizacion", label: "Cotiz.", show: true }, // todos ven; escritura aparte
     { value: "pagos", label: "Pagos", show: canPagos },
@@ -817,6 +850,10 @@ export default function OrdenesDashboard() {
                   </TabsTrigger>
                 ))}
               </TabsList>
+
+              <TabsContent value="flujo" className="mt-4">
+                <FlujoTimeline ordenId={seleccionada.id} />
+              </TabsContent>
 
               <TabsContent
                 value="resumen"
@@ -1243,13 +1280,40 @@ export default function OrdenesDashboard() {
                       </div>
 
                       <div className="space-y-1">
-                        <Label className="text-xs">Observaciones</Label>
+                        <Label className="text-xs">Nota del pago</Label>
                         <Input
                           value={pagoObs}
                           onChange={(e) => setPagoObs(e.target.value)}
-                          placeholder="Adelanto, saldo, etc."
+                          placeholder="Ej. Adelanto del 50%"
                           className="bg-white/5 border-white/10 h-9"
                         />
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {["Adelanto", "Pago parcial", "Cancelación del saldo"].map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => setPagoObs(t)}
+                              className="text-[10px] px-2 py-1 rounded-md border border-white/10 bg-white/5 text-white/60 hover:text-white hover:bg-white/10 transition"
+                            >
+                              {t}
+                            </button>
+                          ))}
+                          {(resumenPagos?.saldoPendiente ?? 0) > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPagoMonto(String(resumenPagos!.saldoPendiente));
+                                setPagoObs("Cancelación del saldo");
+                              }}
+                              className="text-[10px] px-2 py-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition"
+                            >
+                              Pagar saldo ({formatoSoles(resumenPagos!.saldoPendiente)})
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-white/35">
+                          La foto del comprobante se podrá adjuntar cuando se habilite el almacenamiento de archivos.
+                        </p>
                       </div>
 
                       {pagoError && (
@@ -1784,6 +1848,44 @@ export default function OrdenesDashboard() {
                   ))
                 )}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Áreas de trabajo</Label>
+              <div className="flex flex-wrap gap-2">
+                {AREAS.map((a) => {
+                  const on = areasCreate.includes(a);
+                  return (
+                    <button
+                      key={a}
+                      type="button"
+                      onClick={() =>
+                        setAreasCreate((prev) =>
+                          on ? prev.filter((x) => x !== a) : [...prev, a],
+                        )
+                      }
+                      className={`px-3 h-8 rounded-lg border text-xs transition active:scale-95 ${
+                        on ? "font-medium" : "border-white/10 text-white/50 hover:text-white"
+                      }`}
+                      style={
+                        on
+                          ? {
+                              color: PASOS[a].hex,
+                              borderColor: `${PASOS[a].hex}66`,
+                              backgroundColor: `${PASOS[a].hex}1a`,
+                            }
+                          : undefined
+                      }
+                    >
+                      {on ? "✓ " : ""}
+                      {AREA_LABEL[a]}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-white/40">
+                Puede ser solo planchado, solo pintura o ambos. Se puede cambiar después en la pestaña Flujo.
+              </p>
             </div>
 
             <div className="space-y-2">

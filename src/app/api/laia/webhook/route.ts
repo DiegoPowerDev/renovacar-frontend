@@ -12,10 +12,6 @@ export async function POST(req: NextRequest) {
 
   const expected = process.env.LAIA_WEBHOOK_SECRET;
 
-  // DEBUG — borrar después
-  console.log("secret recibido:", JSON.stringify(secret));
-  console.log("secret esperado:", JSON.stringify(expected));
-  console.log("iguales?", secret === expected);
 
   if (!expected || secret !== expected) {
     return NextResponse.json(

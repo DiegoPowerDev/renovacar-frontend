@@ -1,91 +1,121 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
-import { getAdminApp } from "@/lib/firebase-admin"; // el que ya usas en el webhook
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { getAdminDb } from "@/lib/firebase-admin";
+import {
+  HttpError,
+  auditar,
+  errorResponse,
+  requireSuperadmin,
+} from "@/lib/admin-auth";
+import { normalizarRoles } from "@/lib/roles";
 
 export const runtime = "nodejs";
-async function assertAdmin(req: NextRequest) {
-  const header = req.headers.get("authorization") || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-  if (!token) throw new Error("Unauthorized");
 
-  getAdminApp();
-  const decoded = await getAuth().verifyIdToken(token);
-  const snap = await getFirestore().doc(`usuarios/${decoded.uid}`).get();
-  const roles: string[] = snap.data()?.roles || [];
-  if (!roles.includes("admin")) throw new Error("Forbidden");
+const toIso = (v: unknown) =>
+  v instanceof Timestamp ? v.toDate().toISOString() : null;
 
-  return decoded.uid;
+/** Lista cuentas: Auth (último acceso, estado) + perfil en Firestore */
+export async function GET(req: NextRequest) {
+  try {
+    await requireSuperadmin(req);
+    const auth = getAuth();
+    const db = getAdminDb();
+
+    const authUsers = [];
+    let pageToken: string | undefined;
+    do {
+      const page = await auth.listUsers(1000, pageToken);
+      authUsers.push(...page.users);
+      pageToken = page.pageToken;
+    } while (pageToken);
+
+    const perfiles = await db.collection("usuarios").get();
+    const porUid = new Map(perfiles.docs.map((d) => [d.id, d.data()]));
+
+    const users = authUsers.map((u) => {
+      const p = porUid.get(u.uid) || {};
+      return {
+        uid: u.uid,
+        email: u.email || p.email || "",
+        nombre: p.nombre || u.displayName || u.email?.split("@")[0] || "",
+        roles: normalizarRoles(p.roles),
+        activo: p.activo !== false && !u.disabled,
+        sinPerfil: !porUid.has(u.uid),
+        creadoEn: u.metadata.creationTime
+          ? new Date(u.metadata.creationTime).toISOString()
+          : toIso(p.creadoEn),
+        ultimoAcceso: u.metadata.lastSignInTime
+          ? new Date(u.metadata.lastSignInTime).toISOString()
+          : null,
+        ultimaActividad: u.metadata.lastRefreshTime
+          ? new Date(u.metadata.lastRefreshTime).toISOString()
+          : null,
+      };
+    });
+
+    users.sort((a, b) => a.email.localeCompare(b.email));
+    return Response.json({ users });
+  } catch (err) {
+    return errorResponse(err);
+  }
 }
+
+/** Crea una cuenta (Auth + perfil) */
 export async function POST(req: NextRequest) {
   try {
-    await assertAdmin(req);
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  try {
-    // Seguridad simple: header con secret de admin (o verifica ID token después)
-    const secret = req.headers.get("x-admin-secret");
-    if (secret !== process.env.ADMIN_API_SECRET) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const actor = await requireSuperadmin(req);
+    const body = await req.json().catch(() => ({}));
 
-    const body = await req.json();
-    const email = String(body.email || "")
-      .trim()
-      .toLowerCase();
+    const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     const nombre = String(body.nombre || "").trim() || email.split("@")[0];
-    const roles: string[] = Array.isArray(body.roles) ? body.roles : ["viewer"];
+    const roles = normalizarRoles(body.roles);
     const activo = body.activo !== false;
 
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: "Email y contraseña son obligatorios" },
-        { status: 400 },
-      );
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new HttpError(400, "Correo inválido");
     }
     if (password.length < 6) {
-      return NextResponse.json(
-        { error: "La contraseña debe tener al menos 6 caracteres" },
-        { status: 400 },
-      );
+      throw new HttpError(400, "La contraseña debe tener al menos 6 caracteres");
     }
 
-    getAdminApp();
     const auth = getAuth();
-    const db = getFirestore();
-
-    const userRecord = await auth.createUser({
+    const user = await auth.createUser({
       email,
       password,
       displayName: nombre,
-      emailVerified: false,
       disabled: !activo,
     });
 
-    await db.collection("usuarios").doc(userRecord.uid).set({
-      uid: userRecord.uid,
+    await getAdminDb().doc(`usuarios/${user.uid}`).set({
+      uid: user.uid,
       email,
       nombre,
       roles,
       activo,
-      creadoEn: new Date(),
-      actualizadoEn: new Date(),
+      creadoPor: actor.uid,
+      creadoEn: FieldValue.serverTimestamp(),
+      actualizadoEn: FieldValue.serverTimestamp(),
     });
 
-    return NextResponse.json({
-      uid: userRecord.uid,
-      email,
-      nombre,
-      roles,
-      activo,
-    });
-  } catch (err: any) {
-    const msg =
-      err?.code === "auth/email-already-exists"
-        ? "Ya existe un usuario con ese correo"
-        : err?.message || "Error al crear usuario";
-    return NextResponse.json({ error: msg }, { status: 400 });
+    await auditar(actor, "CREAR", { uid: user.uid, email }, { roles, activo });
+
+    return Response.json(
+      {
+        uid: user.uid,
+        email,
+        nombre,
+        roles,
+        activo,
+        sinPerfil: false,
+        creadoEn: new Date().toISOString(),
+        ultimoAcceso: null,
+        ultimaActividad: null,
+      },
+      { status: 201 },
+    );
+  } catch (err) {
+    return errorResponse(err);
   }
 }

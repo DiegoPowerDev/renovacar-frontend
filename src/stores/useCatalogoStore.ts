@@ -7,7 +7,6 @@ import {
   updateDoc,
   deleteDoc,
   getDoc,
-  getDocs,
   query,
   where,
   orderBy,
@@ -17,16 +16,28 @@ import {
   Unsubscribe,
 } from "firebase/firestore";
 import { db } from "@/firebase/config";
+import type { Area } from "@/lib/flujo";
+import { AREAS } from "@/lib/flujo";
 
 // ======================
 // TYPES
 // ======================
+export type RecetaItem = {
+  materialId: string;
+  /** cantidad que consume UNA unidad del servicio */
+  cantidad: number;
+};
+
 export type ServicioCatalogo = {
   id: string;
   nombre: string;
   descripcion?: string | null;
   precioBase: number;
   activo: boolean;
+  /** área del taller que ejecuta el servicio */
+  area: Area | null;
+  /** materiales que consume (se descuentan al iniciar el área) */
+  receta: RecetaItem[];
   creadoEn?: Date | null;
   actualizadoEn?: Date | null;
 };
@@ -35,6 +46,7 @@ export type ServicioCatalogoInput = {
   nombre: string;
   descripcion?: string;
   precioBase: number;
+  area?: Area | null;
 };
 
 export type ServicioCatalogoUpdate = {
@@ -42,6 +54,8 @@ export type ServicioCatalogoUpdate = {
   descripcion?: string;
   precioBase?: number;
   activo?: boolean;
+  area?: Area | null;
+  receta?: RecetaItem[];
 };
 
 type CatalogoState = {
@@ -79,16 +93,29 @@ function toDate(value: unknown): Date | null {
   return new Date(value as string);
 }
 
-function mapServicio(
+function normalizarReceta(raw: unknown): RecetaItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((r) => ({
+      materialId: String((r as RecetaItem)?.materialId || ""),
+      cantidad: Number((r as RecetaItem)?.cantidad) || 0,
+    }))
+    .filter((r) => r.materialId && r.cantidad > 0);
+}
+
+export function mapServicio(
   id: string,
   data: Record<string, unknown>,
 ): ServicioCatalogo {
+  const area = data.area as Area | null | undefined;
   return {
     id,
     nombre: (data.nombre as string) || "",
     descripcion: (data.descripcion as string) || null,
     precioBase: Number(data.precioBase) || 0,
     activo: data.activo !== false,
+    area: area && AREAS.includes(area) ? area : null,
+    receta: normalizarReceta(data.receta),
     creadoEn: toDate(data.creadoEn),
     actualizadoEn: toDate(data.actualizadoEn),
   };
@@ -172,6 +199,8 @@ export const useCatalogoStore = create<CatalogoState>((set, get) => ({
       nombre: data.nombre.trim(),
       descripcion: data.descripcion?.trim() || null,
       precioBase: data.precioBase,
+      area: data.area ?? null,
+      receta: [],
       activo: true,
       usos: 0,
       creadoEn: serverTimestamp(),
@@ -208,6 +237,8 @@ export const useCatalogoStore = create<CatalogoState>((set, get) => ({
     }
     if (data.precioBase !== undefined) payload.precioBase = data.precioBase;
     if (data.activo !== undefined) payload.activo = data.activo;
+    if (data.area !== undefined) payload.area = data.area;
+    if (data.receta !== undefined) payload.receta = normalizarReceta(data.receta);
 
     await updateDoc(ref, payload);
     const updated = await getDoc(ref);

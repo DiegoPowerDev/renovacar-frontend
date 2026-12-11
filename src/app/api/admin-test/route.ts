@@ -1,24 +1,20 @@
-import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { errorResponse, requireSuperadmin } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+/** Diagnóstico del Admin SDK (solo superadmin) */
+export async function GET(req: NextRequest) {
   try {
-    const db = getAdminDb();
-    // lectura simple
-    const snap = await db.collection("clientes").limit(1).get();
-
-    return NextResponse.json({
+    await requireSuperadmin(req);
+    const snap = await getAdminDb().collection("usuarios").count().get();
+    return Response.json({
       ok: true,
       project: process.env.FIREBASE_PROJECT_ID,
-      clientesSample: snap.size,
+      usuarios: snap.data().count,
     });
-  } catch (err: any) {
-    console.error(err);
-    return NextResponse.json(
-      { ok: false, error: err?.message || "Error Admin SDK" },
-      { status: 500 },
-    );
+  } catch (err) {
+    return errorResponse(err);
   }
 }

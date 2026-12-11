@@ -7,12 +7,16 @@ import {
   query,
   Timestamp,
   Unsubscribe,
+  limit,
 } from "firebase/firestore";
 import { db } from "@/firebase/config";
 import { useClientesStore, type Cliente } from "./useClientesStore";
 import { useVehiculosStore, type Vehiculo } from "./useVehiculosStore";
-import { useCatalogoStore, type ServicioCatalogo } from "./useCatalogoStore";
-import { useOrdenesStore, type OrdenTrabajo } from "./useOrdenesStore";
+import { useCatalogoStore, mapServicio } from "./useCatalogoStore";
+import { useOrdenesStore, mapOrden } from "./useOrdenesStore";
+import { useAlmacenStore } from "./useAlmacenStore";
+import { useActividadStore } from "./useActividadStore";
+import { COL_ACTIVIDAD, mapActividad } from "@/lib/actividad";
 
 type BootstrapState = {
   ready: boolean;
@@ -59,49 +63,7 @@ function mapVehiculo(id: string, data: Record<string, unknown>): Vehiculo {
   };
 }
 
-function mapServicio(
-  id: string,
-  data: Record<string, unknown>,
-): ServicioCatalogo {
-  return {
-    id,
-    nombre: (data.nombre as string) || "",
-    descripcion: (data.descripcion as string) || null,
-    precioBase: Number(data.precioBase) || 0,
-    activo: data.activo !== false,
-    creadoEn: toDate(data.creadoEn),
-    actualizadoEn: toDate(data.actualizadoEn),
-  };
-}
 
-function mapOrden(id: string, data: Record<string, unknown>): OrdenTrabajo {
-  return {
-    id,
-    numero: (data.numero as string) || id,
-    placa: (data.placa as string) || "",
-    vehiculoId: (data.vehiculoId as string) || "",
-    clienteId: (data.clienteId as string) || "",
-    clienteNombre: (data.clienteNombre as string) || null,
-    marca: (data.marca as string) || null,
-    modelo: (data.modelo as string) || null,
-    fechaIngreso: toDate(data.fechaIngreso),
-    fechaPrometida: toDate(data.fechaPrometida),
-    estado: (data.estado as any) || "BORRADOR",
-    observaciones: (data.observaciones as string) || null,
-    kilometraje: (data.kilometraje as number) ?? null,
-    nivelCombustible: (data.nivelCombustible as string) || null,
-    estadoCotizacion: (data.estadoCotizacion as any) || "BORRADOR",
-    subtotal: Number(data.subtotal) || 0,
-    descuentoTotal: Number(data.descuentoTotal) || 0,
-    total: Number(data.total) || 0,
-    totalPagado: Number(data.totalPagado) || 0,
-    saldoPendiente: Number(data.saldoPendiente) || 0,
-    controlCalidad: (data.controlCalidad as any) || null,
-    entrega: (data.entrega as any) || null,
-    creadoEn: toDate(data.creadoEn),
-    actualizadoEn: toDate(data.actualizadoEn),
-  };
-}
 
 /** Marca ready cuando las 4 colecciones ya entregaron al menos 1 snapshot */
 function trackReady(
@@ -274,6 +236,29 @@ export const useBootstrapStore = create<BootstrapState>((set, get) => ({
         },
       ),
     );
+
+    // ----- ACTIVIDAD (feed en vivo, no bloquea el arranque) -----
+    unsubs.push(
+      onSnapshot(
+        query(
+          collection(db, COL_ACTIVIDAD),
+          orderBy("fecha", "desc"),
+          limit(40),
+        ),
+        (snap) => {
+          useActividadStore.setState({
+            actividad: snap.docs.map((d) =>
+              mapActividad(d.id, d.data() as Record<string, unknown>),
+            ),
+          });
+        },
+        (err) => console.warn("actividad snapshot:", err.message),
+      ),
+    );
+
+    // ----- ALMACÉN (no bloquea el arranque) -----
+    useAlmacenStore.getState().subscribe();
+    unsubs.push(() => useAlmacenStore.getState().unsubscribe());
 
     set({ _unsubs: unsubs });
   },

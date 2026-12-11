@@ -62,7 +62,7 @@ const CatalogoCard = ({ data, onClick }: CardProps) => {
     <button
       type="button"
       onClick={() => onClick(data)}
-      className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm hover:bg-white/10 hover:border-emerald-500/40 transition-all duration-200 text-left w-full"
+      className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-emerald-500/40 transition-all duration-200 text-left w-full"
     >
       <div className="flex items-start gap-3">
         <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0">

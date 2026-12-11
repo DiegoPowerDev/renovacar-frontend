@@ -7,9 +7,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  /* Antes apuntaba a sí misma y caía a una fuente serif del sistema */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -125,6 +126,105 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    @apply font-sans antialiased;
+    color-scheme: dark;
   }
+  ::selection {
+    background: rgb(16 185 129 / 0.35);
+  }
+}
+
+/* =========================================================
+   Animaciones Renova (solo transform + opacity: baratas en GPU)
+   ========================================================= */
+@keyframes rv-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes rv-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rv-pop {
+  0% { opacity: 0; transform: scale(0.85); }
+  70% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes rv-slide-in-right {
+  from { opacity: 0; transform: translateX(32px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes rv-ping {
+  0% { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+@keyframes rv-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes rv-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+@keyframes rv-breathe {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@utility rv-fade-up {
+  animation: rv-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@utility rv-fade-in {
+  animation: rv-fade-in 0.35s ease-out both;
+}
+@utility rv-pop {
+  animation: rv-pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@utility rv-slide-in-right {
+  animation: rv-slide-in-right 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@utility rv-ping {
+  animation: rv-ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@utility rv-grow-x {
+  transform-origin: left;
+  animation: rv-grow-x 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@utility rv-breathe {
+  animation: rv-breathe 2s ease-in-out infinite;
+}
+/* brillo que recorre una barra "en proceso" */
+@utility rv-shimmer {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.25), transparent);
+    animation: rv-shimmer 1.6s ease-in-out infinite;
+  }
+}
+/* tarjeta que se eleva al pasar el mouse */
+@utility rv-lift {
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  &:hover { transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-fade-up, .rv-fade-in, .rv-pop, .rv-slide-in-right, .rv-grow-x {
+    animation: none !important;
+  }
+  .rv-ping, .rv-breathe, .rv-shimmer::after { animation: none !important; }
+  .rv-lift:hover { transform: none; }
+}
+
+/* scrollbar discreto para tablero horizontal */
+.rv-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+.rv-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.12); border-radius: 999px; }
+.rv-scroll::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes rv-slide-load {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
 }
