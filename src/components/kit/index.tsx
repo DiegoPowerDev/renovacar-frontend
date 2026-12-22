@@ -66,7 +66,9 @@ export function AnimatedNumber({
       const p = Math.min(1, (t - start) / duration);
       const eased = 1 - Math.pow(1 - p, 3);
       const v = from + (value - from) * eased;
-      setDisplay(v);
+      // Si el valor final es entero, los intermedios también (un format propio como `${n}%`
+      // mostraría 24.857149…% durante la animación)
+      setDisplay(Number.isInteger(value) ? Math.round(v) : v);
       fromRef.current = v;
       if (p < 1) raf = requestAnimationFrame(tick);
     };
