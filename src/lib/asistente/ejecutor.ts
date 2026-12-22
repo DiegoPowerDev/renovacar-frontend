@@ -56,7 +56,8 @@ const norm = (s: unknown) =>
     .toLowerCase()
     .trim();
 const normPlaca = (s: unknown) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-const soles = (n: number) => `S/ ${(Number(n) || 0).toFixed(2)}`;
+// sin "montos.view" (técnicos, áreas, jefe de taller) los importes no se revelan
+const soles = (n: number) => (can("montos.view") ? `S/ ${(Number(n) || 0).toFixed(2)}` : "(oculto para tu rol)");
 const red = (n: number) => Math.round(n * 100) / 100;
 const fecha = (d?: Date | null) =>
   d ? d.toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" }) : null;

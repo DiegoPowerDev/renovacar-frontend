@@ -14,8 +14,12 @@ import MisTrabajosDashboard from "@/components/dashboard/misTrabajosDashboard";
 import AuditoriaDashboard from "@/components/dashboard/auditoriaDashboard";
 import FinanzasDashboard from "@/components/dashboard/finanzasDashboard";
 import ComercialDashboard from "@/components/dashboard/comercialDashboard";
+import PropietariosDashboard from "@/components/dashboard/propietariosDashboard";
+import MarketingDashboard from "@/components/dashboard/marketingDashboard";
 import {
   Factory,
+  Crown,
+  Clapperboard,
   Megaphone,
   ScrollText,
   TrendingUp,
@@ -54,11 +58,20 @@ export interface Screens {
 
 export const screens: Screens[] = [
   {
+    title: "Propietarios",
+    grupo: "Operación",
+    icon: Crown,
+    enable: true,
+    component: PropietariosDashboard,
+    permission: "panel.dueno",
+  },
+  {
     title: "Dashboard",
     grupo: "Operación",
     icon: Home,
     enable: true,
     component: MainDashboard,
+    permission: "stats.view",
   },
   {
     title: "Tablero",
@@ -83,6 +96,14 @@ export const screens: Screens[] = [
     enable: true,
     component: ComercialDashboard,
     permission: "leads.write",
+  },
+  {
+    title: "Marketing",
+    grupo: "Operación",
+    icon: Clapperboard,
+    enable: true,
+    component: MarketingDashboard,
+    permission: "marketing.view",
   },
   {
     title: "Órdenes",
@@ -178,6 +199,7 @@ export const screens: Screens[] = [
     icon: History,
     enable: true,
     component: HistorialDashboard,
+    permission: "stats.view",
   },
   {
     title: "Auditoría",

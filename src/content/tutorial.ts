@@ -23,6 +23,22 @@ const BUSCAR = "main input[placeholder]";
 const TABLA = "main table";
 
 export const GUIAS: Record<string, GuiaSeccion> = {
+  Propietarios: {
+    resumen: "El tablero de mando de Anderson y Jadhyra: taller, dinero, comercial, calidad y alertas en una sola pantalla.",
+    tareas: [
+      "Ver cuántos vehículos hay, cuántos están atrasados y cuántos por entregar",
+      "Ver venta, cobrado, por cobrar y margen del mes (comparado con el mes anterior)",
+      "Ver leads, diagnósticos, cotizaciones y nuevos vehículos del mes",
+      "Revisar la calidad al primer control y los retrabajos",
+      "Atender las alertas: atrasos, saldos, pagos a destajeros, stock, leads sin contactar",
+    ],
+    pasos: [
+      { titulo: "Panel de propietarios", texto: "Responde en vivo las preguntas clave del negocio. Cambia entre este mes y el anterior arriba a la derecha.", target: H1 },
+      { titulo: "Cada número lleva al detalle", texto: "Pulsa cualquier tarjeta para ir a la sección donde está el detalle: tablero, finanzas, registros, comercial o producción.", target: KPIS },
+      { titulo: "Alertas", texto: "Lo que necesita atención ahora. Rojo es urgente; ámbar, para revisar. Pulsa una para ir a resolverla.", target: "main section:has(> div > p > svg)" },
+    ],
+    consejo: "Las flechas verdes o rojas comparan con el mes anterior.",
+  },
   Dashboard: {
     resumen: "El resumen del taller en una sola pantalla: vehículos en proceso, avance por etapa, pendientes y lo último que pasó.",
     tareas: [
@@ -77,6 +93,21 @@ export const GUIAS: Record<string, GuiaSeccion> = {
       { titulo: "Embudo, lista e indicadores", texto: "Embudo: tarjetas por estado. Lista: tabla con filtros. Indicadores: resultados por vendedor y fuente, motivos de pérdida e inversión en publicidad.", target: '[data-tour="pestanas"]' },
     ],
     consejo: "Abre un lead para llamar o escribir por WhatsApp con un toque; al volver, registra qué se habló.",
+  },
+  Marketing: {
+    resumen: "El contenido que se publica y la publicidad, medidos hasta los vehículos que llegaron al taller.",
+    tareas: [
+      "Registrar cada video, reel, foto o campaña publicada",
+      "Actualizar vistas e interacciones cuando la plataforma tenga los datos",
+      "Ver inversión, costo por lead, ROAS y vehículos ingresados por plataforma",
+      "Revisar la actividad de cada persona: leads, contenidos, fichas y materiales",
+    ],
+    pasos: [
+      { titulo: "Marketing", texto: "La pregunta clave no es cuántas vistas hubo, sino cuántos vehículos llegaron gracias a marketing.", target: H1 },
+      { titulo: "Registrar contenido", texto: "Cada publicación con su tipo, plataforma y fecha. Luego vuelve a editarla para cargar vistas e interacciones.", target: '[data-tour="nuevo-contenido"]' },
+      { titulo: "Pestañas", texto: "Resultados: KPI y tabla por plataforma. Contenidos: lo publicado. Actividad del equipo: lo que hizo cada persona en el periodo.", target: '[data-tour="pestanas"]' },
+    ],
+    consejo: "La inversión mensual en publicidad se registra en Comercial › Indicadores y aparece aquí automáticamente.",
   },
   Órdenes: {
     resumen: "Todas las órdenes de trabajo con su flujo completo: recepción, cotización, etapas, calidad, pagos y entrega.",

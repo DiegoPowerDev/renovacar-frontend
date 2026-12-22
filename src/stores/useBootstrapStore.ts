@@ -2,6 +2,7 @@
 import { usePersonalStore } from "@/stores/usePersonalStore";
 import { useFinanzasStore } from "@/stores/useFinanzasStore";
 import { useLeadsStore } from "@/stores/useLeadsStore";
+import { useMarketingStore } from "@/stores/useMarketingStore";
 import { useProduccionStore } from "@/stores/useProduccionStore";
 import { useCajaStore } from "@/stores/useCajaStore";
 import { create } from "zustand";
@@ -49,6 +50,8 @@ function mapCliente(id: string, data: Record<string, unknown>): Cliente {
     correo: (data.correo as string) || null,
     creadoEn: toDate(data.creadoEn),
     actualizadoEn: toDate(data.actualizadoEn),
+    creadoPorNombre: (data.creadoPorNombre as string) || null,
+    actualizadoPorNombre: (data.actualizadoPorNombre as string) || null,
   };
 }
 
@@ -65,6 +68,8 @@ function mapVehiculo(id: string, data: Record<string, unknown>): Vehiculo {
     clienteNombre: (data.clienteNombre as string) || null,
     creadoEn: toDate(data.creadoEn),
     actualizadoEn: toDate(data.actualizadoEn),
+    creadoPorNombre: (data.creadoPorNombre as string) || null,
+    actualizadoPorNombre: (data.actualizadoPorNombre as string) || null,
   };
 }
 
@@ -276,6 +281,7 @@ export const useBootstrapStore = create<BootstrapState>((set, get) => ({
     useProduccionStore.getState().unsubscribe();
     useFinanzasStore.getState().unsubscribe();
     useLeadsStore.getState().unsubscribe();
+    useMarketingStore.getState().unsubscribe();
     set({
       _unsubs: [],
       ready: false,

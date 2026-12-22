@@ -1,4 +1,7 @@
-// POST /api/archivos — sube una foto de evidencia a Cloudflare R2.
+// POST /api/archivos — fotos de evidencia en Cloudflare R2.
+//  · JSON {carpeta, tipo}: devuelve una URL firmada (5 min) para que el navegador
+//    suba la foto directo a R2, sin pasar el archivo por Vercel.
+//  · multipart (respaldo, si el bucket aún no tiene CORS): el servidor sube la foto.
 // Requiere sesión activa con un rol operativo. Las fotos nunca se borran
 // desde la app: quitar una foto de una etapa solo quita la referencia.
 import type { NextRequest } from "next/server";
@@ -7,7 +10,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getAdminApp, getAdminDb } from "@/lib/firebase-admin";
 import { HttpError, errorResponse } from "@/lib/admin-auth";
 import { normalizarRoles } from "@/lib/roles";
-import { subirObjeto } from "@/lib/r2";
+import { firmarSubida, subirObjeto } from "@/lib/r2";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -39,6 +42,24 @@ export async function POST(req: NextRequest) {
       throw new HttpError(403, "Tu cuenta no puede subir fotos");
     }
 
+    const ordenExiste = async (carpeta: string) => {
+      const orden = await getAdminDb().doc(`ordenes/${carpeta.split("/")[1]}`).get();
+      if (!orden.exists) throw new HttpError(404, "La orden no existe");
+    };
+    const nuevaKey = (carpeta: string, ext: string) => `${carpeta}/${Date.now()}-${randomUUID().slice(0, 8)}.${ext}`;
+
+    if ((req.headers.get("content-type") || "").includes("application/json")) {
+      const body = (await req.json().catch(() => null)) as { carpeta?: unknown; tipo?: unknown } | null;
+      const carpeta = String(body?.carpeta || "");
+      const tipo = String(body?.tipo || "");
+      if (!CARPETA.test(carpeta)) throw new HttpError(400, "Carpeta no válida");
+      const ext = TIPOS[tipo];
+      if (!ext) throw new HttpError(415, "Solo se aceptan fotos JPG, PNG o WebP");
+      await ordenExiste(carpeta);
+      const key = nuevaKey(carpeta, ext);
+      return Response.json({ key, ...(await firmarSubida(key, tipo)) });
+    }
+
     const form = await req.formData().catch(() => null);
     if (!form) throw new HttpError(400, "Envía la foto como formulario");
     const archivo = form.get("archivo");
@@ -48,13 +69,9 @@ export async function POST(req: NextRequest) {
     const ext = TIPOS[archivo.type];
     if (!ext) throw new HttpError(415, "Solo se aceptan fotos JPG, PNG o WebP");
     if (archivo.size > MAX_BYTES) throw new HttpError(413, "La foto pesa más de 8 MB");
+    await ordenExiste(carpeta);
 
-    // La orden debe existir
-    const ordenId = carpeta.split("/")[1];
-    const orden = await getAdminDb().doc(`ordenes/${ordenId}`).get();
-    if (!orden.exists) throw new HttpError(404, "La orden no existe");
-
-    const key = `${carpeta}/${Date.now()}-${randomUUID().slice(0, 8)}.${ext}`;
+    const key = nuevaKey(carpeta, ext);
     const url = await subirObjeto(key, await archivo.arrayBuffer(), archivo.type);
     return Response.json({ url, key });
   } catch (e) {

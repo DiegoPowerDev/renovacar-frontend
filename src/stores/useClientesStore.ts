@@ -1,3 +1,4 @@
+import { actorActual } from "@/lib/actividad";
 import { create } from "zustand";
 import {
   collection,
@@ -38,6 +39,10 @@ export type Cliente = {
   correo?: string | null;
   creadoEn?: Date | null;
   actualizadoEn?: Date | null;
+  creadoPorUid?: string | null;
+  actualizadoPorUid?: string | null;
+  creadoPorNombre?: string | null;
+  actualizadoPorNombre?: string | null;
 };
 
 export type ClienteInput = {
@@ -92,6 +97,10 @@ function mapCliente(id: string, data: Record<string, unknown>): Cliente {
     correo: (data.correo as string) || null,
     creadoEn: toDate(data.creadoEn),
     actualizadoEn: toDate(data.actualizadoEn),
+    creadoPorUid: (data.creadoPorUid as string) || null,
+    actualizadoPorUid: (data.actualizadoPorUid as string) || null,
+    creadoPorNombre: (data.creadoPorNombre as string) || null,
+    actualizadoPorNombre: (data.actualizadoPorNombre as string) || null,
   };
 }
 
@@ -182,6 +191,9 @@ export const useClientesStore = create<ClientesState>((set, get) => ({
       correo: data.correo?.trim() || null,
       creadoEn: serverTimestamp(),
       actualizadoEn: serverTimestamp(),
+      // quién creó la ficha (KPI de fichas por persona)
+      creadoPorUid: actorActual().uid,
+      creadoPorNombre: actorActual().nombre,
     };
 
     const ref = await addDoc(collection(db, COL), payload);
@@ -216,6 +228,8 @@ export const useClientesStore = create<ClientesState>((set, get) => ({
 
     const payload: Record<string, unknown> = {
       actualizadoEn: serverTimestamp(),
+      actualizadoPorUid: actorActual().uid,
+      actualizadoPorNombre: actorActual().nombre,
     };
 
     if (data.nombre !== undefined) payload.nombre = data.nombre.trim();

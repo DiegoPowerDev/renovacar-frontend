@@ -22,22 +22,50 @@ function rutaSegura(key: string) {
   return key.split("/").map(encodeURIComponent).join("/");
 }
 
-/** Sube un objeto y devuelve su URL pública */
+const CACHE = "public, max-age=31536000, immutable";
+
+function errorR2(codigo: string) {
+  return new Error(
+    codigo === "AccessDenied"
+      ? "El almacenamiento de fotos rechazó la subida (el token de R2 no tiene permiso de escritura sobre el bucket)"
+      : `No se pudo guardar la foto (${codigo})`,
+  );
+}
+
+/** URL pública de un objeto */
+export function urlPublica(key: string) {
+  return `${config().publica}/${rutaSegura(key)}`;
+}
+
+/**
+ * URL firmada para que el navegador suba la foto directo a R2 (PUT), sin pasar por Vercel.
+ * El navegador debe enviar exactamente las cabeceras devueltas.
+ */
+export async function firmarSubida(key: string, tipo: string, segundos = 300) {
+  const { cliente, base } = config();
+  const headers = { "content-type": tipo, "cache-control": CACHE };
+  const firmado = await cliente.sign(
+    new Request(`${base}/${rutaSegura(key)}?X-Amz-Expires=${segundos}`, { method: "PUT", headers }),
+    { aws: { signQuery: true } },
+  );
+  return { uploadUrl: firmado.url, headers, url: urlPublica(key) };
+}
+
+/** Sube un objeto desde el servidor (respaldo) y devuelve su URL pública */
 export async function subirObjeto(key: string, cuerpo: ArrayBuffer, tipo: string): Promise<string> {
-  const { cliente, base, publica } = config();
-  const r = await cliente.fetch(`${base}/${rutaSegura(key)}`, {
+  const { cliente, base } = config();
+  const url = `${base}/${rutaSegura(key)}`;
+  // Se firma aparte y se envía el cuerpo como bytes: si el cuerpo viaja dentro de un
+  // Request, fetch lo manda como stream sin Content-Length y R2 responde MissingContentLength.
+  const firmado = await cliente.sign(url, {
     method: "PUT",
+    headers: { "content-type": tipo, "cache-control": CACHE },
     body: cuerpo,
-    headers: { "content-type": tipo, "cache-control": "public, max-age=31536000, immutable" },
   });
+  const r = await fetch(firmado.url, { method: "PUT", headers: firmado.headers, body: new Uint8Array(cuerpo) });
   if (!r.ok) {
     const txt = await r.text().catch(() => "");
-    const codigo = txt.match(/<Code>([^<]+)<\/Code>/)?.[1] || String(r.status);
-    throw new Error(
-      codigo === "AccessDenied"
-        ? "El almacenamiento de fotos rechazó la subida (el token de R2 no tiene permiso de escritura sobre el bucket)"
-        : `No se pudo guardar la foto (${codigo})`,
-    );
+    throw errorR2(txt.match(/<Code>([^<]+)<\/Code>/)?.[1] || String(r.status));
   }
-  return `${publica}/${rutaSegura(key)}`;
+  return urlPublica(key);
 }

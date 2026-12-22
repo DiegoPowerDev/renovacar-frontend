@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import DashboardSidebar from "@/components/sidebar/dashboardSidebar";
@@ -54,6 +54,14 @@ export default function Home() {
     startRealtime();
     return () => stopRealtime();
   }, [user, startRealtime, stopRealtime]);
+
+  // Los propietarios (Anderson, Jadhyra) entran directo a su panel
+  const inicioAplicado = useRef(false);
+  useEffect(() => {
+    if (inicioAplicado.current || !visibleScreens.length) return;
+    inicioAplicado.current = true;
+    if (section === "dashboard" && visibleScreens.some((s) => s.title === "Propietarios")) setSection("Propietarios");
+  }, [visibleScreens, section, setSection]);
 
   // Si la sección actual ya no está permitida (p. ej. le quitaron un rol), ir al Dashboard
   useEffect(() => {

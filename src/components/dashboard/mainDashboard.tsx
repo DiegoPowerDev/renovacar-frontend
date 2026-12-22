@@ -48,6 +48,7 @@ import { useClientesStore } from "@/stores/useClientesStore";
 import { useVehiculosStore } from "@/stores/useVehiculosStore";
 import { useOrdenesStore } from "@/stores/useOrdenesStore";
 import AvanceOverview from "@/components/dashboard/avanceOverview";
+import { useAuthStore } from "@/stores/useAuthStore";
 
 const COLORES_ESTADO: Record<string, string> = {
   BORRADOR: "#94a3b8",
@@ -127,6 +128,8 @@ export default function MainDashboard() {
   const vehiculos = useVehiculosStore((s) => s.vehiculos);
   const ordenes = useOrdenesStore((s) => s.ordenes);
   const computeDashboard = useStatsStore((s) => s.computeDashboard);
+  // precios, cobros y saldos solo para quien tiene "montos.view"
+  const verMontos = useAuthStore((s) => s.can)("montos.view");
   const aplicarFiltros = () => setAplicados({ ...filtros });
   const limpiarFiltros = () => {
     const vacios = {
@@ -166,7 +169,9 @@ export default function MainDashboard() {
       <AvanceOverview />
 
       <div className="flex items-center gap-3 pt-2 shrink-0">
-        <p className="text-xs uppercase tracking-wider text-white/60">Estadísticas por período</p>
+        <p className="text-xs uppercase tracking-wider text-white/60">
+          Estadísticas por período
+        </p>
         <div className="h-px flex-1 bg-white/10" />
       </div>
 
@@ -305,59 +310,63 @@ export default function MainDashboard() {
             icon={CheckCircle2}
             accent="emerald"
           />
-          <KpiCard
-            title="Por cobrar"
-            value={formatoSoles(data.finanzas.totalPorCobrar)}
-            icon={AlertCircle}
-            accent="rose"
-            subtitle={`${data.finanzas.margenCobrado}% cobrado`}
-          />
+          {verMontos && (
+            <KpiCard
+              title="Por cobrar"
+              value={formatoSoles(data.finanzas.totalPorCobrar)}
+              icon={AlertCircle}
+              accent="rose"
+              subtitle={`${data.finanzas.margenCobrado}% cobrado`}
+            />
+          )}
         </div>
 
         {/* Finanzas + Estados */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Finanzas */}
-          <Card className="lg:col-span-1">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base text-white">Finanzas</CardTitle>
-              <CardDescription>Resumen del período</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-white/65">Facturado</span>
-                <span className="font-semibold text-white">
-                  {formatoSoles(data.finanzas.totalFacturado)}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-white/65">Cobrado</span>
-                <span className="font-semibold text-emerald-400">
-                  {formatoSoles(data.finanzas.totalCobrado)}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-white/65">Por cobrar</span>
-                <span className="font-semibold text-rose-400">
-                  {formatoSoles(data.finanzas.totalPorCobrar)}
-                </span>
-              </div>
-              <div className="pt-2 border-t border-white/10">
-                <div className="flex justify-between text-xs text-white/60 mb-1">
-                  <span>Progreso de cobro</span>
-                  <span>{data.finanzas.margenCobrado}%</span>
+          {verMontos && (
+            <Card className="lg:col-span-1">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base text-white">Finanzas</CardTitle>
+                <CardDescription>Resumen del período</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-white/65">Facturado</span>
+                  <span className="font-semibold text-white">
+                    {formatoSoles(data.finanzas.totalFacturado)}
+                  </span>
                 </div>
-                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full bg-emerald-500 rounded-full transition-all"
-                    style={{ width: `${data.finanzas.margenCobrado}%` }}
-                  />
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-white/65">Cobrado</span>
+                  <span className="font-semibold text-emerald-400">
+                    {formatoSoles(data.finanzas.totalCobrado)}
+                  </span>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-white/65">Por cobrar</span>
+                  <span className="font-semibold text-rose-400">
+                    {formatoSoles(data.finanzas.totalPorCobrar)}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-white/10">
+                  <div className="flex justify-between text-xs text-white/60 mb-1">
+                    <span>Progreso de cobro</span>
+                    <span>{data.finanzas.margenCobrado}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-500 rounded-full transition-all"
+                      style={{ width: `${data.finanzas.margenCobrado}%` }}
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Gráfico por estado */}
-          <Card className=" lg:col-span-2">
+          <Card className={verMontos ? "lg:col-span-2" : "lg:col-span-3"}>
             <CardHeader className="pb-2">
               <CardTitle className="text-base text-white">
                 Órdenes por estado
@@ -391,7 +400,12 @@ export default function MainDashboard() {
                           borderRadius: 8,
                         }}
                       />
-                      <Bar fill="white" dataKey="value" name="Órdenes" radius={[6, 6, 0, 0]}>
+                      <Bar
+                        fill="white"
+                        dataKey="value"
+                        name="Órdenes"
+                        radius={[6, 6, 0, 0]}
+                      >
                         {pieData.map((entry, i) => (
                           <Cell key={i} fill={entry.color} />
                         ))}
@@ -405,69 +419,76 @@ export default function MainDashboard() {
         </div>
         {/* Ventas por día + Taller */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <Card className="lg:col-span-2">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base text-white">
-                Facturación por día
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-56">
-                {data.ventasPorDia.length === 0 ? (
-                  <div className="flex items-center justify-center h-full text-white/60 text-sm">
-                    Sin datos en el período
-                  </div>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={data.ventasPorDia}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" />
-                      <XAxis
-                        dataKey="fecha"
-                        tick={{ fill: "#ffffff60", fontSize: 10 }}
-                        tickFormatter={(v) => formatDate(new Date(v), "dd/MM")}
-                        axisLine={false}
-                      />
-                      <YAxis
-                        tick={{ fill: "#ffffff60", fontSize: 11 }}
-                        axisLine={false}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: "#1a1a1a",
-                          border: "1px solid #333",
-                          borderRadius: 8,
-                        }}
-                        formatter={(value: any) => formatoSoles(value)}
-                        labelFormatter={(l: any) =>
-                          formatDate(new Date(l), "dd MMM yyyy")
-                        }
-                      />
-                      <Legend />
-                      <Line
-                        type="monotone"
-                        dataKey="facturado"
-                        stroke="#10b981"
-                        strokeWidth={2}
-                        dot={false}
-                        name="Facturado"
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="cobrado"
-                        stroke="#38bdf8"
-                        strokeWidth={2}
-                        dot={false}
-                        name="Cobrado"
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          {verMontos && (
+            <Card className="lg:col-span-2">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base text-white">
+                  Facturación por día
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-56">
+                  {data.ventasPorDia.length === 0 ? (
+                    <div className="flex items-center justify-center h-full text-white/60 text-sm">
+                      Sin datos en el período
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={data.ventasPorDia}>
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          stroke="#ffffff10"
+                        />
+                        <XAxis
+                          dataKey="fecha"
+                          tick={{ fill: "#ffffff60", fontSize: 10 }}
+                          tickFormatter={(v) =>
+                            formatDate(new Date(v), "dd/MM")
+                          }
+                          axisLine={false}
+                        />
+                        <YAxis
+                          tick={{ fill: "#ffffff60", fontSize: 11 }}
+                          axisLine={false}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            background: "#1a1a1a",
+                            border: "1px solid #333",
+                            borderRadius: 8,
+                          }}
+                          formatter={(value: any) => formatoSoles(value)}
+                          labelFormatter={(l: any) =>
+                            formatDate(new Date(l), "dd MMM yyyy")
+                          }
+                        />
+                        <Legend />
+                        <Line
+                          type="monotone"
+                          dataKey="facturado"
+                          stroke="#10b981"
+                          strokeWidth={2}
+                          dot={false}
+                          name="Facturado"
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="cobrado"
+                          stroke="#38bdf8"
+                          strokeWidth={2}
+                          dot={false}
+                          name="Cobrado"
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Vehículos en taller */}
-          <Card className="">
+          <Card className={verMontos ? "" : "lg:col-span-3"}>
             <CardHeader className="pb-2">
               <CardTitle className="text-base text-white">En taller</CardTitle>
               <CardDescription>
@@ -484,7 +505,9 @@ export default function MainDashboard() {
                       key={e.etapa}
                       className="flex items-center justify-between py-2 border-b border-white/[0.08] last:border-0"
                     >
-                      <span className="text-sm text-white/80">{estadoOT(e.etapa)}</span>
+                      <span className="text-sm text-white/80">
+                        {estadoOT(e.etapa)}
+                      </span>
                       <span className="text-sm font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
                         {e.cantidad}
                       </span>
@@ -512,8 +535,12 @@ export default function MainDashboard() {
                     <th className="pb-3 font-medium w-[100px]!">Placa</th>
                     <th className="pb-3 font-medium w-[100px]!">Cliente</th>
                     <th className="pb-3 font-medium w-[100px]!">Estado</th>
-                    <th className="pb-3 font-medium  w-[100px]!">Total</th>
-                    <th className="pb-3 font-medium  w-[100px]!">Saldo</th>
+                    {verMontos && (
+                      <th className="pb-3 font-medium  w-[100px]!">Total</th>
+                    )}
+                    {verMontos && (
+                      <th className="pb-3 font-medium  w-[100px]!">Saldo</th>
+                    )}
                     <th className="pb-3 font-medium  w-[100px]!">Fecha</th>
                   </tr>
                 </thead>
@@ -541,20 +568,24 @@ export default function MainDashboard() {
                           {estadoOT(ot.estado)}
                         </span>
                       </td>
-                      <td className="py-3  text-white truncate">
-                        {formatoSoles(ot.total)}
-                      </td>
-                      <td className="py-3  truncate">
-                        <span
-                          className={
-                            ot.saldoPendiente > 0
-                              ? "text-rose-400"
-                              : "text-white/60"
-                          }
-                        >
-                          {formatoSoles(ot.saldoPendiente)}
-                        </span>
-                      </td>
+                      {verMontos && (
+                        <>
+                          <td className="py-3  text-white truncate">
+                            {formatoSoles(ot.total)}
+                          </td>
+                          <td className="py-3  truncate">
+                            <span
+                              className={
+                                ot.saldoPendiente > 0
+                                  ? "text-rose-400"
+                                  : "text-white/60"
+                              }
+                            >
+                              {formatoSoles(ot.saldoPendiente)}
+                            </span>
+                          </td>
+                        </>
+                      )}
                       <td className="py-3  text-white/65 truncate">
                         {formatDate(
                           new Date(ot.fecha || Date.now()),

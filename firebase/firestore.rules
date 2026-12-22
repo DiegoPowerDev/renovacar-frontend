@@ -39,9 +39,18 @@ service cloud.firestore {
       return isActive() && roles().hasAny(['dueno', 'admin', 'superadmin']);
     }
 
+    // Roles compuestos (sección 30 del ERP):
+    //  administración y control (Jadhyra) actúa como finanzas + comercial + calidad
+    //  marketing y soporte (Giorgia) actúa como comercial
+    function rolesEf() {
+      let r = roles();
+      let a = r.hasAny(['administracion']) ? r.concat(['finanzas', 'comercial', 'calidad']) : r;
+      return a.hasAny(['marketing']) ? a.concat(['comercial']) : a;
+    }
+
     // admin/superadmin o cualquiera de los roles indicados
     function hasAny(rs) {
-      return isActive() && (isAdmin() || roles().hasAny(rs));
+      return isActive() && (isAdmin() || rolesEf().hasAny(rs));
     }
 
     function canRead() {
@@ -58,7 +67,7 @@ service cloud.firestore {
     // ======================
     match /usuarios/{uid} {
       // el jefe de taller y calidad ven al personal para asignar responsables
-      allow read: if signedIn() && (request.auth.uid == uid || hasAny(['taller', 'calidad']));
+      allow read: if signedIn() && (request.auth.uid == uid || hasAny(['taller', 'calidad', 'marketing']));
 
       // Primer login: perfil propio como viewer
       allow create: if signedIn()
@@ -85,9 +94,10 @@ service cloud.firestore {
     }
 
     // Historial del dueño: cualquiera activo deja SU propio rastro (uid propio y
-    // hora del servidor); solo el dueño/superadmin lo lee; nadie lo edita ni borra.
+    // hora del servidor); lo leen el dueño, administración (Jadhyra) y superadmin;
+    // nadie lo edita ni borra.
     match /auditoria/{id} {
-      allow read: if isActive() && roles().hasAny(['dueno', 'superadmin']);
+      allow read: if isActive() && roles().hasAny(['dueno', 'superadmin', 'administracion']);
       allow create: if isActive()
         && request.resource.data.keys().hasOnly(['entidad', 'accion', 'titulo', 'entidadId', 'cambios', 'ordenNumero', 'placa', 'porUid', 'porNombre', 'porRoles', 'origen', 'fecha'])
         && request.resource.data.porUid == request.auth.uid
@@ -195,10 +205,10 @@ service cloud.firestore {
     // ======================
     match /entregasMaterial/{id} {
       // gestión y almacén ven todo; el técnico solo lo suyo
-      allow read: if hasAny(['almacen'])
+      allow read: if hasAny(['almacen', 'marketing', 'administracion'])
         || (isActive() && resource.data.tecnicoUid == request.auth.uid);
-      // entrega el dueño / administrador, siempre a su nombre
-      allow create: if isAdmin()
+      // entrega el dueño / administrador o marketing y soporte (Giorgia), siempre a su nombre
+      allow create: if hasAny(['marketing'])
         && request.resource.data.porUid == request.auth.uid
         && request.resource.data.tecnicoUid is string
         && request.resource.data.cantidad is number
@@ -208,7 +218,7 @@ service cloud.firestore {
     }
 
     match /cuotasPersonal/{uid} {
-      allow read: if isAdmin() || (isActive() && request.auth.uid == uid);
+      allow read: if hasAny(['marketing', 'administracion']) || (isActive() && request.auth.uid == uid);
       // solo el dueño (o superadmin) fija cuotas
       allow write: if isActive() && roles().hasAny(['dueno', 'superadmin']);
     }
@@ -327,6 +337,17 @@ service cloud.firestore {
         && request.resource.data.monto is number
         && request.resource.data.monto >= 0
         && request.resource.data.porUid == request.auth.uid;
+    }
+
+    match /contenidosMarketing/{id} {
+      allow read: if hasAny(['marketing', 'administracion']);
+      allow create: if hasAny(['marketing', 'administracion'])
+        && request.resource.data.porUid == request.auth.uid
+        && request.resource.data.titulo is string
+        && request.resource.data.titulo.size() > 0;
+      allow update: if hasAny(['marketing', 'administracion'])
+        && request.resource.data.porUid == resource.data.porUid;
+      allow delete: if hasAny(['marketing', 'administracion']);
     }
 
     match /egresos/{id} {

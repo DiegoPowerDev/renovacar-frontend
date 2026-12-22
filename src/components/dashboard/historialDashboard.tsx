@@ -1,6 +1,7 @@
 // components/dashboard/HistorialDashboard.tsx
 "use client";
 
+import { useAuthStore } from "@/stores/useAuthStore";
 import { estadoOT } from "@/lib/etiquetas";
 import { useMemo, useState } from "react";
 import { useVehiculosStore } from "@/stores/useVehiculosStore";
@@ -42,6 +43,8 @@ function fmtDate(value: Date | string | null | undefined) {
 }
 
 export default function HistorialDashboard() {
+  // precios, cobros y saldos solo para quien tiene "montos.view"
+  const verMontos = useAuthStore((s) => s.can)("montos.view");
   const { vehiculos } = useVehiculosStore();
   const { ordenes } = useOrdenesStore();
   const { clientes } = useClientesStore();
@@ -259,7 +262,9 @@ export default function HistorialDashboard() {
                 icon: Banknote,
                 alert: resumen.saldo > 0,
               },
-            ].map((k) => (
+            ]
+              .filter((k) => verMontos || k.icon !== Banknote)
+              .map((k) => (
               <div
                 key={k.label}
                 className="rounded-xl border border-white/10 bg-white/[0.07] p-3"
@@ -295,15 +300,13 @@ export default function HistorialDashboard() {
                       <th className="px-4 py-3 font-medium">OT</th>
                       <th className="px-4 py-3 font-medium">Fecha</th>
                       <th className="px-4 py-3 font-medium">Estado</th>
-                      <th className="px-4 py-3 font-medium text-right">
-                        Total
-                      </th>
-                      <th className="px-4 py-3 font-medium text-right">
-                        Pagado
-                      </th>
-                      <th className="px-4 py-3 font-medium text-right">
-                        Saldo
-                      </th>
+                      {verMontos && (
+                        <>
+                          <th className="px-4 py-3 font-medium text-right">Total</th>
+                          <th className="px-4 py-3 font-medium text-right">Pagado</th>
+                          <th className="px-4 py-3 font-medium text-right">Saldo</th>
+                        </>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -331,6 +334,8 @@ export default function HistorialDashboard() {
                               {estadoOT(ot.estado)}
                             </span>
                           </td>
+                          {verMontos && (
+                            <>
                           <td className="px-4 py-3 text-right text-white">
                             {formatoSoles(ot.total)}
                           </td>
@@ -346,6 +351,8 @@ export default function HistorialDashboard() {
                           >
                             {formatoSoles(ot.saldoPendiente)}
                           </td>
+                            </>
+                          )}
                         </tr>
                       );
                     })}

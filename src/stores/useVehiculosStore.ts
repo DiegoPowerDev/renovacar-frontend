@@ -1,4 +1,5 @@
 // src/stores/useVehiculosStore.ts
+import { actorActual } from "@/lib/actividad";
 import { create } from "zustand";
 import {
   collection,
@@ -47,6 +48,10 @@ export type Vehiculo = {
   cliente?: Cliente | null;
   creadoEn?: Date | null;
   actualizadoEn?: Date | null;
+  creadoPorUid?: string | null;
+  actualizadoPorUid?: string | null;
+  creadoPorNombre?: string | null;
+  actualizadoPorNombre?: string | null;
 };
 
 export type VehiculoCreateInput = {
@@ -169,6 +174,10 @@ function mapVehiculo(id: string, data: Record<string, unknown>): Vehiculo {
     clienteNombre: (data.clienteNombre as string) || null,
     creadoEn: toDate(data.creadoEn),
     actualizadoEn: toDate(data.actualizadoEn),
+    creadoPorUid: (data.creadoPorUid as string) || null,
+    actualizadoPorUid: (data.actualizadoPorUid as string) || null,
+    creadoPorNombre: (data.creadoPorNombre as string) || null,
+    actualizadoPorNombre: (data.actualizadoPorNombre as string) || null,
   };
 }
 
@@ -243,6 +252,9 @@ async function resolveClienteId(data: VehiculoCreateInput): Promise<{
       correo: data.cliente.correo?.trim() || null,
       creadoEn: serverTimestamp(),
       actualizadoEn: serverTimestamp(),
+      // quién creó la ficha (KPI de fichas por persona)
+      creadoPorUid: actorActual().uid,
+      creadoPorNombre: actorActual().nombre,
     });
 
     return {
@@ -353,6 +365,9 @@ export const useVehiculosStore = create<VehiculosState>((set, get) => ({
       clienteNombre,
       creadoEn: serverTimestamp(),
       actualizadoEn: serverTimestamp(),
+      // quién creó la ficha (KPI de fichas por persona)
+      creadoPorUid: actorActual().uid,
+      creadoPorNombre: actorActual().nombre,
     };
 
     await setDoc(ref, payload);
@@ -393,6 +408,8 @@ export const useVehiculosStore = create<VehiculosState>((set, get) => ({
 
     const payload: Record<string, unknown> = {
       actualizadoEn: serverTimestamp(),
+      actualizadoPorUid: actorActual().uid,
+      actualizadoPorNombre: actorActual().nombre,
     };
     if (data.marca !== undefined) payload.marca = data.marca.trim();
     if (data.modelo !== undefined) payload.modelo = data.modelo.trim();

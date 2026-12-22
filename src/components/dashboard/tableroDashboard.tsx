@@ -67,6 +67,7 @@ function TarjetaOrden({
   mia: boolean;
   onOpen: () => void;
 }) {
+  const verMontos = useAuthStore((s) => s.can)("montos.view");
   const r = resumenFlujo(o);
   const dias = o.fechaIngreso ? differenceInCalendarDays(new Date(), o.fechaIngreso) : 0;
   const atrasada = !!o.fechaPrometida && !o.entrega && o.fechaPrometida < new Date();
@@ -113,7 +114,7 @@ function TarjetaOrden({
           {atrasada && <AlertTriangle size={10} className="inline mr-0.5 -mt-0.5" />}
           {o.entrega ? "Entregada" : `${dias} día${dias === 1 ? "" : "s"}`}
         </span>
-        {o.saldoPendiente > 0 ? (
+        {!verMontos ? null : o.saldoPendiente > 0 ? (
           <span className="text-amber-300 tabular-nums">Saldo {formatoSoles(o.saldoPendiente, 0)}</span>
         ) : o.total > 0 ? (
           <span className="text-emerald-300/80">Pagado</span>

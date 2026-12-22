@@ -382,7 +382,7 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
                 )}
 
                 {/* pago: barra de avance */}
-                {p.id === "PAGO" && orden.total > 0 && (
+                {p.id === "PAGO" && orden.total > 0 && can("montos.view") && (
                   <div className="mt-2.5">
                     <div className="flex justify-between text-[11px] mb-1">
                       <span className="text-white/65">

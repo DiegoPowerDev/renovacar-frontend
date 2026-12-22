@@ -423,6 +423,7 @@ function RecorridoDetalle({
   onCerrar: () => void;
   onAbrirFlujo: () => void;
 }) {
+  const verMontos = useAuthStore((s) => s.can)("montos.view");
   const r = resumenFlujo(orden);
   const ids = r.pasos.map((p) => p.id);
   const col = columnaTablero(orden);
@@ -561,6 +562,7 @@ function RecorridoDetalle({
             <p className="text-xs text-white/55">Sin material asignado al ingreso (el consumo por receta aparece en cada etapa).</p>
           )}
         </div>
+        {verMontos && (
         <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 rv-fade-up" style={stagger(3, 80)}>
           <p className="text-[11px] uppercase tracking-wider text-white/60 mb-1.5">Pagos</p>
           {orden.total > 0 ? (
@@ -578,6 +580,7 @@ function RecorridoDetalle({
             <p className="text-xs text-white/55">Aún sin cotizar.</p>
           )}
         </div>
+        )}
       </div>
     </section>
   );

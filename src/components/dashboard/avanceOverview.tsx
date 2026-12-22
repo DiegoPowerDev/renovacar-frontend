@@ -147,7 +147,7 @@ export default function AvanceOverview() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className={cn("grid grid-cols-2 gap-3", can("montos.view") ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           <KpiTile
             index={1}
             label="En taller"
@@ -165,6 +165,7 @@ export default function AvanceOverview() {
             color="#10b981"
             hint="Calidad y pago aprobados"
           />
+          {can("montos.view") && (
           <KpiTile
             index={3}
             label="Por cobrar"
@@ -174,6 +175,7 @@ export default function AvanceOverview() {
             color="#fbbf24"
             hint={`Adelantos: ${formatoSoles(d.cobrado, 0)}`}
           />
+          )}
           <KpiTile
             index={4}
             label="Atrasadas"

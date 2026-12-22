@@ -109,6 +109,7 @@ function OrdenCard({
   onClick: (ot: OrdenTrabajo) => void;
 }) {
   const color = COLORES_ESTADO[data.estado] || "#94a3b8";
+  const verMontos = useAuthStore((s) => s.can)("montos.view");
 
   return (
     <button
@@ -174,6 +175,7 @@ function OrdenCard({
         </div>
       )}
 
+      {verMontos && (
       <div className="flex items-center justify-between pt-3 border-t border-white/10 text-sm">
         <div className="flex items-center gap-1.5 text-white/65">
           <Banknote size={14} />
@@ -192,6 +194,7 @@ function OrdenCard({
           )}
         </div>
       </div>
+      )}
 
       <div className="absolute inset-x-0 bottom-0 h-0.5 bg-brand-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 rounded-b-2xl" />
     </button>
@@ -523,7 +526,8 @@ export default function OrdenesDashboard() {
   const tabs = [
     { value: "flujo", label: "Flujo", show: true },
     { value: "resumen", label: "Resumen", show: true },
-    { value: "cotizacion", label: "Cotiz.", show: true }, // todos ven; escritura aparte
+    // precios: quien cotiza o tiene "montos.view" (no el jefe de taller ni marketing)
+    { value: "cotizacion", label: "Cotiz.", show: canCotiz || can("montos.view") },
     { value: "pagos", label: "Pagos", show: canPagos },
     { value: "produccion", label: "Producción", show: true },
     { value: "finanzas", label: "Margen", show: can("finanzas.margen") },
@@ -668,6 +672,7 @@ export default function OrdenesDashboard() {
                   </div>
                 </div>
 
+                {can("montos.view") && (
                 <div className="grid grid-cols-3 gap-2 rounded-xl bg-white/[0.07] p-3">
                   <div>
                     <p className="text-[10px] text-white/60">Total</p>
@@ -694,6 +699,7 @@ export default function OrdenesDashboard() {
                     </p>
                   </div>
                 </div>
+                )}
 
                 {seleccionada.observaciones && (
                   <div>

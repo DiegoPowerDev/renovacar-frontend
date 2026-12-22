@@ -3,6 +3,7 @@
 import { differenceInCalendarDays, format } from "date-fns";
 import { Bot, CalendarClock, Car, Hand, User, X } from "lucide-react";
 import { useOrdenesStore } from "@/stores/useOrdenesStore";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { PlacaBadge, SidePanel, formatoSoles } from "@/components/kit";
 import FlujoTimeline from "./FlujoTimeline";
 
@@ -14,6 +15,7 @@ export default function OrdenPanel({
   ordenId: string | null;
   onClose: () => void;
 }) {
+  const verMontos = useAuthStore((s) => s.can)("montos.view");
   const orden = useOrdenesStore((s) =>
     ordenId ? s.ordenes.find((o) => o.id === ordenId) : undefined,
   );
@@ -62,7 +64,7 @@ export default function OrdenPanel({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+            <div className={`grid ${verMontos ? "grid-cols-3" : "grid-cols-2"} gap-2 mt-4 text-center`}>
               <div className="rounded-lg bg-white/[0.07] px-2 py-2">
                 <p className="text-[10px] text-white/60">Ingreso</p>
                 <p className="text-xs text-white mt-0.5">
@@ -89,6 +91,7 @@ export default function OrdenPanel({
                   {orden.fechaPrometida ? format(orden.fechaPrometida, "dd/MM/yy") : "—"}
                 </p>
               </div>
+              {verMontos && (
               <div className="rounded-lg bg-white/[0.07] px-2 py-2">
                 <p className="text-[10px] text-white/60">Total</p>
                 <p className="text-xs text-white mt-0.5">{formatoSoles(orden.total)}</p>
@@ -96,6 +99,7 @@ export default function OrdenPanel({
                   <p className="text-[10px] text-amber-300">saldo {formatoSoles(orden.saldoPendiente)}</p>
                 )}
               </div>
+              )}
             </div>
             {orden.observaciones && (
               <p className="text-xs text-white/65 mt-3 bg-white/[0.05] rounded-lg px-3 py-2 border border-white/[0.08]">
