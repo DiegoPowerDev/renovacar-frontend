@@ -291,6 +291,14 @@
   animation: rv-drive 1.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* igual que rv-drive, pero con left (no amplía el área de scroll) */
+@keyframes rv-drive-left {
+  from { left: 0; }
+}
+@utility rv-drive-left {
+  animation: rv-drive-left 1.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: left 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
 /* barra que crece desde 0 hasta su scaleX inline */
 @keyframes rv-grow-from {
   from { transform: scaleX(0); }

@@ -391,9 +391,9 @@ function Carril({ orden, index, activo, onClick }: { orden: OrdenTrabajo; index:
               );
             })}
           </div>
-          {/* auto: el contenedor ocupa toda la pista y se traslada un % de su ancho */}
+          {/* auto: punto de ancho 0 posicionado con left (translateX de una capa ancha agrandaba el scroll) */}
           <div className="absolute inset-y-0 left-2 right-2 pointer-events-none">
-            <div className="absolute inset-0 rv-drive" style={{ transform: `translateX(${pos * 100}%)` }}>
+            <div className="absolute inset-y-0 w-0 rv-drive-left" style={{ left: `${pos * 100}%` }}>
               <div className="absolute top-1/2 left-0 -translate-x-1/2 -translate-y-[60%]">
                 {observado && <span className="absolute -inset-1 rounded-full bg-rose-500/25 rv-ping" />}
                 <AutoLateral color={color} enMovimiento={moviendo} className="relative w-14 h-auto drop-shadow" />
@@ -502,7 +502,8 @@ function RecorridoDetalle({
             </div>
             {/* auto */}
             <div className="absolute inset-0 pointer-events-none">
-              <div className="absolute inset-0 rv-drive" style={{ transform: `translateX(${pos * 100}%)` }}>
+              {/* ancho 0 + left: moverlo con translateX de una capa a todo el ancho agrandaba el scroll horizontal */}
+              <div className="absolute inset-y-0 w-0 rv-drive-left" style={{ left: `${pos * 100}%` }}>
                 <div className="absolute left-0 top-[58%] -translate-x-1/2 -translate-y-[85%]">
                   {estadoActual === "OBSERVADO" && <span className="absolute -inset-2 rounded-full bg-rose-500/25 rv-ping" />}
                   <AutoLateral color={color} enMovimiento={estadoActual === "EN_PROCESO"} className="relative w-24 h-auto drop-shadow-lg" />
