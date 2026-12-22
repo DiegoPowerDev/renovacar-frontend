@@ -196,7 +196,7 @@ export default function TableroDashboard() {
   return (
     <div className="flex flex-col h-full min-h-0 p-4 md:p-6 gap-4">
       {/* Cabecera */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3 shrink-0 rv-fade-up">
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3 shrink-0 min-w-0 rv-fade-up">
         <div className="shrink-0">
           <h1 className="text-xl font-semibold text-white flex items-center gap-2 whitespace-nowrap">
             <SquareKanban size={22} className="text-brand-300" /> Tablero del taller
@@ -207,24 +207,25 @@ export default function TableroDashboard() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 xl:justify-end">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-2 xl:justify-end min-w-0">
+          <div className="relative w-full sm:w-auto">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
             <input
-              className={cn(inputCls, "pl-9 w-56")}
+              className={cn(inputCls, "pl-9 w-full sm:w-56")}
               placeholder="Placa, OT, cliente…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="flex rounded-lg border border-white/10 bg-white/[0.07] p-0.5">
+          {/* en móvil la tira de áreas se desplaza sola, sin ensanchar la página */}
+          <div className="flex max-w-full overflow-x-auto rv-scroll rounded-lg border border-white/10 bg-white/[0.07] p-0.5">
             {(["TODAS", ...AREAS] as const).map((a) => (
               <button
                 key={a}
                 type="button"
                 onClick={() => setArea(a)}
                 className={cn(
-                  "px-2.5 h-8 rounded-md text-xs transition-colors",
+                  "shrink-0 whitespace-nowrap px-2.5 h-8 rounded-md text-xs transition-colors",
                   area === a ? "bg-white text-black font-medium" : "text-white/75 hover:text-white",
                 )}
               >

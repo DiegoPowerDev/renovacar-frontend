@@ -49,6 +49,8 @@ import { useVehiculosStore } from "@/stores/useVehiculosStore";
 import { useOrdenesStore } from "@/stores/useOrdenesStore";
 import AvanceOverview from "@/components/dashboard/avanceOverview";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { cn } from "@/lib/utils";
+import { useFilaVisualizador } from "@/components/flujo/IrVisualizador";
 
 const COLORES_ESTADO: Record<string, string> = {
   BORRADOR: "#94a3b8",
@@ -130,6 +132,7 @@ export default function MainDashboard() {
   const computeDashboard = useStatsStore((s) => s.computeDashboard);
   // precios, cobros y saldos solo para quien tiene "montos.view"
   const verMontos = useAuthStore((s) => s.can)("montos.view");
+  const fila = useFilaVisualizador();
   const aplicarFiltros = () => setAplicados({ ...filtros });
   const limpiarFiltros = () => {
     const vacios = {
@@ -548,7 +551,8 @@ export default function MainDashboard() {
                   {data.ultimasOrdenes.map((ot) => (
                     <tr
                       key={ot.numero}
-                      className="border-b border-white/[0.08] hover:bg-white/[0.07] transition-colors"
+                      {...fila({ numero: ot.numero })}
+                      className={cn("border-b border-white/[0.08] hover:bg-white/[0.07] transition-colors", fila({ numero: ot.numero }).className)}
                     >
                       <td className="py-3 font-medium text-emerald-400 truncate">
                         {ot.numero}

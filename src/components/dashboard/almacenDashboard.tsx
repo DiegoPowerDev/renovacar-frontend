@@ -57,6 +57,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { IrVisualizador } from "@/components/flujo/IrVisualizador";
 
 const NIVEL: Record<NivelStock, { label: string; hex: string; cls: string }> = {
   AGOTADO: { label: "Agotado", hex: "#f43f5e", cls: "bg-rose-500/15 text-rose-300 border-rose-500/30" },
@@ -727,7 +728,11 @@ function MovimientosTab() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-white truncate">
                     {m.materialNombre}
-                    {m.ordenNumero && <span className="ml-2 text-[11px] text-emerald-400">{m.ordenNumero}</span>}
+                    {m.ordenNumero && (
+                      <IrVisualizador numero={m.ordenNumero} className="ml-2">
+                        <span className="text-[11px] text-emerald-400">{m.ordenNumero}</span>
+                      </IrVisualizador>
+                    )}
                     {m.area && <AreaChip area={m.area} className="ml-2 align-middle" />}
                   </p>
                   <p className="text-[11px] text-white/60 truncate">
@@ -875,7 +880,7 @@ export default function AlmacenDashboard() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-white/10">
+      <div className="flex gap-1 border-b border-white/10 overflow-x-auto rv-scroll">
         {(
           [
             { id: "inventario", label: "Inventario", icon: Package },
@@ -888,7 +893,7 @@ export default function AlmacenDashboard() {
             type="button"
             onClick={() => setTab(t.id)}
             className={cn(
-              "relative inline-flex items-center gap-2 px-4 h-10 text-sm transition-colors",
+              "relative shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-4 h-10 text-sm transition-colors",
               tab === t.id ? "text-white" : "text-white/65 hover:text-white/85",
             )}
           >

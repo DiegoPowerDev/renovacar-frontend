@@ -41,6 +41,7 @@ import {
   stagger,
   useAhora,
 } from "@/components/kit";
+import { IrVisualizador } from "@/components/flujo/IrVisualizador";
 
 type Tab = "vehiculos" | "caja" | "cobrar";
 type Rango = "HOY" | "7D" | "30D" | "MES" | "TODO";
@@ -272,7 +273,9 @@ function TabVehiculos({ onAbrir }: { onAbrir: (id: string) => void }) {
                           {entrada ? <LogIn size={11} /> : <LogOut size={11} />}
                           {entrada ? "Entrada" : "Salida"}
                         </span>
-                        <PlacaBadge placa={e.orden.placa} className="text-[10px]" />
+                        <IrVisualizador numero={e.orden.numero} dentroDeBoton>
+                          <PlacaBadge placa={e.orden.placa} className="text-[10px]" />
+                        </IrVisualizador>
                         <span className="text-sm text-white/85 truncate flex-1 min-w-0">
                           {[e.orden.marca, e.orden.modelo].filter(Boolean).join(" ")}
                           <span className="text-white/60"> · {e.orden.clienteNombre || "—"}</span>

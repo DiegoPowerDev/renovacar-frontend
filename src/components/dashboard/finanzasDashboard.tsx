@@ -30,6 +30,7 @@ import { useOrdenesStore, type OrdenTrabajo } from "@/stores/useOrdenesStore";
 import { useFinanzasStore } from "@/stores/useFinanzasStore";
 import { Empty, KpiTile, PlacaBadge, SidePanel, formatoSoles, inputCls, stagger } from "@/components/kit";
 import FinanzasOrden, { COLORES_COSTO } from "@/components/flujo/FinanzasOrden";
+import { IrVisualizador } from "@/components/flujo/IrVisualizador";
 
 type Periodo = "MES" | "MES_ANT" | "3M" | "ANIO" | "TODO";
 const PERIODOS: { id: Periodo; label: string }[] = [
@@ -348,7 +349,9 @@ export default function FinanzasDashboard() {
               <div>
                 <p className="text-xs text-white/55">Estado financiero</p>
                 <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <span className="font-mono text-brand-300">{sel.numero}</span> <PlacaBadge placa={sel.placa} />
+                  <IrVisualizador numero={sel.numero} className="gap-2">
+                    <span className="font-mono text-brand-300">{sel.numero}</span> <PlacaBadge placa={sel.placa} />
+                  </IrVisualizador>
                 </h2>
                 <p className="text-xs text-white/60">
                   {sel.clienteNombre || "—"} · {[sel.marca, sel.modelo].filter(Boolean).join(" ")}

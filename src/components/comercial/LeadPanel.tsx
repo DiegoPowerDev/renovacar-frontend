@@ -44,6 +44,7 @@ import { useVehiculosStore } from "@/stores/useVehiculosStore";
 import { useOrdenesStore } from "@/stores/useOrdenesStore";
 import { useRegistroStore } from "@/stores/useRegistroStore";
 import { PlacaBadge, btnDanger, btnGhost, btnPrimary, formatoSoles, inputCls, selectCls } from "@/components/kit";
+import { IrVisualizador } from "@/components/flujo/IrVisualizador";
 
 export type OpcionResponsable = { uid: string | null; nombre: string };
 
@@ -263,7 +264,14 @@ export default function LeadPanel({
             <Dato label="Motivo de pérdida" v={[MOTIVO_PERDIDA[lead.motivoPerdida], lead.detallePerdida].filter(Boolean).join(" · ")} />
           </div>
         )}
-        {lead.ordenNumero && <Dato label="Ingresó con" v={lead.ordenNumero} />}
+        {lead.ordenNumero && (
+          <div className="min-w-0">
+            <p className="text-[10px] text-white/50">Ingresó con</p>
+            <IrVisualizador numero={lead.ordenNumero} className="text-sm text-emerald-300 font-mono">
+              {lead.ordenNumero}
+            </IrVisualizador>
+          </div>
+        )}
         {lead.notas && (
           <div className="col-span-2">
             <Dato label="Notas" v={lead.notas} />

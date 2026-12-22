@@ -158,7 +158,7 @@ export default function ProduccionDashboard() {
           {visibles.length === 0 ? (
             <Empty icon={<Factory size={20} />} title="No hay vehículos en esta vista" hint="Las órdenes con etapas de producción aparecen aquí." />
           ) : (
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               {visibles.map((o, i) => (
                 <FichaVehiculo key={o.id} orden={o} index={i} atrasada={atrasada(o)} ahora={ahora} onAbrir={() => setAbierta(o.id)} />
               ))}

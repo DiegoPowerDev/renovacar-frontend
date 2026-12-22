@@ -48,6 +48,7 @@ import {
   stagger,
   useAhora,
 } from "@/components/kit";
+import { IrVisualizador } from "@/components/flujo/IrVisualizador";
 
 type Tab = "entregar" | "historial" | "cuotas";
 
@@ -591,7 +592,15 @@ function TabHistorial({ receptores }: { receptores: Persona[] }) {
                     <td className="px-4 py-2.5 text-right tabular-nums text-white">
                       {e.cantidad} <span className="text-white/60">{e.unidad}</span>
                     </td>
-                    <td className="px-4 py-2.5 text-white/70 whitespace-nowrap">{e.placa ? `${e.placa} · ${e.ordenNumero}` : "General"}</td>
+                    <td className="px-4 py-2.5 text-white/70 whitespace-nowrap">
+                      {e.placa ? (
+                        <IrVisualizador numero={e.ordenNumero} placa={e.placa}>
+                          {e.placa} · {e.ordenNumero}
+                        </IrVisualizador>
+                      ) : (
+                        "General"
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

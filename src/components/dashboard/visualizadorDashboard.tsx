@@ -2,8 +2,8 @@
 
 // Visualizador: cada vehículo avanza por una pista con las estaciones del taller.
 // Al elegir uno se ve su recorrido en grande con una tarjeta de detalle por etapa.
-import { useEffect, useMemo, useState } from "react";
-import { format } from "date-fns";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { differenceInCalendarDays, format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   Boxes,
@@ -84,6 +84,22 @@ export function duracion(ms: number) {
 
 const fmt = (d?: Date | null) => (d ? format(d, "dd MMM HH:mm", { locale: es }) : "—");
 
+/** Fecha de entrega (real si ya se entregó; si no, la prometida y si está atrasada) */
+function entregaInfo(o: OrdenTrabajo, ahora: number): { texto: string; tono: "ok" | "atraso" | "pronto" | "nada" } {
+  const dia = (d: Date) => format(d, "d MMM", { locale: es });
+  if (o.estado === "ENTREGADO" || o.entrega) {
+    const f = o.entrega?.fecha;
+    return { texto: f ? `Entregado el ${dia(f)}` : "Entregado", tono: "ok" };
+  }
+  if (!o.fechaPrometida) return { texto: "Sin fecha prometida", tono: "nada" };
+  const dias = differenceInCalendarDays(o.fechaPrometida, ahora);
+  if (dias < 0) return { texto: `Prometido ${dia(o.fechaPrometida)} · ${-dias} d de atraso`, tono: "atraso" };
+  if (dias === 0) return { texto: "Prometido para hoy", tono: "pronto" };
+  if (dias === 1) return { texto: "Prometido para mañana", tono: "pronto" };
+  return { texto: `Prometido ${dia(o.fechaPrometida)} · faltan ${dias} d`, tono: "ok" };
+}
+const TONO_ENTREGA = { ok: "text-emerald-300", atraso: "text-rose-300", pronto: "text-amber-300", nada: "text-white/50" } as const;
+
 /** Posición (0..1) del auto en la pista global */
 function posicionGlobal(o: OrdenTrabajo) {
   const col = columnaTablero(o);
@@ -132,13 +148,10 @@ export default function VisualizadorDashboard() {
 
   const [filtro, setFiltro] = useState<Filtro>("TODOS");
   const [busca, setBusca] = useState("");
-  const [seleccion, setSeleccion] = useState<string | null>(() => ordenFoco);
+  // la selección vive en el store: así otras pantallas (o el registro) abren el visualizador con un vehículo elegido
+  const seleccion = ordenFoco;
+  const setSeleccion = enfocar;
   const [panel, setPanel] = useState<string | null>(null);
-
-  // el foco (p. ej. recién registrado) se consume una sola vez
-  useEffect(() => {
-    if (ordenFoco) enfocar(null);
-  }, [ordenFoco, enfocar]);
 
   const enTaller = useMemo(
     () => ordenes.filter((o) => o.estado !== "CANCELADA" && o.estado !== "ENTREGADO"),
@@ -309,7 +322,8 @@ export default function VisualizadorDashboard() {
                     orden={o}
                     index={i}
                     activo={ordenSel?.id === o.id}
-                    onClick={() => setSeleccion(ordenSel?.id === o.id ? null : o.id)}
+                    ahora={ahora}
+                    onClick={() => setSeleccion(ordenSel?.id === o.id ? null : o.numero)}
                   />
                 ))}
               </ul>
@@ -326,7 +340,8 @@ export default function VisualizadorDashboard() {
 // =====================================================================
 // Carril de un vehículo en la pista general
 // =====================================================================
-function Carril({ orden, index, activo, onClick }: { orden: OrdenTrabajo; index: number; activo: boolean; onClick: () => void }) {
+function Carril({ orden, index, activo, ahora, onClick }: { orden: OrdenTrabajo; index: number; activo: boolean; ahora: number; onClick: () => void }) {
+  const ent = entregaInfo(orden, ahora);
   const r = resumenFlujo(orden);
   const pasos = new Set(pasosDeOrden(orden));
   const pos = posicionGlobal(orden);
@@ -355,6 +370,7 @@ function Carril({ orden, index, activo, onClick }: { orden: OrdenTrabajo; index:
           <p className="text-[11px] text-white/65 truncate mt-1">
             {[orden.marca, orden.modelo].filter(Boolean).join(" ") || orden.numero} · {orden.clienteNombre || "—"}
           </p>
+          <p className={cn("text-[10px] truncate mt-0.5", TONO_ENTREGA[ent.tono])}>{ent.texto}</p>
         </div>
 
         <div className="relative h-16">
@@ -433,9 +449,15 @@ function RecorridoDetalle({
   const color = colorAuto(orden.placa);
   const seleccionPiezas = Object.fromEntries(orden.piezas.map((p) => [p.id, p.trabajos])) as Partial<Record<PiezaId, typeof orden.areas>>;
   const total = orden.fechaIngreso ? ahora - orden.fechaIngreso.getTime() : 0;
+  const ent = entregaInfo(orden, ahora);
+  const ref = useRef<HTMLElement>(null);
+  // al elegir un vehículo (aquí o desde otra pantalla) se baja hasta su recorrido
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
 
   return (
-    <section className="relative rounded-2xl border border-white/10 bg-zinc-950 overflow-hidden rv-fade-up">
+    <section ref={ref} className="relative rounded-2xl border border-white/10 bg-zinc-950 overflow-hidden rv-fade-up scroll-mt-4">
       <div
         aria-hidden
         className="absolute inset-0 pointer-events-none"
@@ -456,6 +478,9 @@ function RecorridoDetalle({
             <p className="text-xs text-white/65 mt-1 truncate">
               {[orden.marca, orden.modelo].filter(Boolean).join(" ")} · {orden.clienteNombre || "—"} · ingresó {fmt(orden.fechaIngreso)}
               {total > 0 && orden.estado !== "ENTREGADO" ? ` · ${duracion(total)} en taller` : ""}
+            </p>
+            <p className={cn("text-xs font-medium mt-1 flex items-center gap-1.5", TONO_ENTREGA[ent.tono])}>
+              <Flag size={12} /> {ent.texto}
             </p>
           </div>
         </div>

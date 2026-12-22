@@ -9,6 +9,8 @@ import type { MaterialAsignado, PiezaTrabajo } from "@/lib/piezas";
 import { useVehiculosStore } from "@/stores/useVehiculosStore";
 import { useOrdenesStore, type OrdenTrabajo } from "@/stores/useOrdenesStore";
 import { useAlmacenStore, salidaManual } from "@/stores/useAlmacenStore";
+import { useAuthStore } from "@/stores/useAuthStore";
+import { useDashboardStore } from "@/stores/dashboardStore";
 
 export type LineaMaterialRegistro = {
   materialId: string;
@@ -55,11 +57,13 @@ type RegistroState = {
   abierto: boolean;
   placaInicial: string;
   leadOrigen: LeadOrigen | null;
-  /** orden que el visualizador debe enfocar al abrirse */
+  /** orden seleccionada en el visualizador (número o id); la comparten todas las pantallas */
   ordenFoco: string | null;
   abrir: (placa?: string, lead?: LeadOrigen | null) => void;
   cerrar: () => void;
   enfocar: (numero: string | null) => void;
+  /** Abre el visualizador con la orden elegida (por número, o la más reciente de la placa). false si no se puede */
+  irAVisualizador: (ref: { numero?: string | null; placa?: string | null }) => boolean;
   registrar: (input: RegistroInput) => Promise<{ orden: OrdenTrabajo; avisos: string[] }>;
 };
 
@@ -71,6 +75,23 @@ export const useRegistroStore = create<RegistroState>((set, get) => ({
   abrir: (placa = "", lead = null) => set({ abierto: true, placaInicial: placa, leadOrigen: lead }),
   cerrar: () => set({ abierto: false, placaInicial: "", leadOrigen: null }),
   enfocar: (numero) => set({ ordenFoco: numero }),
+  irAVisualizador: ({ numero, placa }) => {
+    if (!useAuthStore.getState().can("stats.view")) return false;
+    let destino = numero?.trim() || null;
+    if (!destino && placa) {
+      const p = placa.toUpperCase().trim();
+      const deLaPlaca = useOrdenesStore
+        .getState()
+        .ordenes.filter((o) => o.placa === p && o.estado !== "CANCELADA")
+        .sort((a, b) => (b.fechaIngreso?.getTime() ?? 0) - (a.fechaIngreso?.getTime() ?? 0));
+      // primero la que sigue en el taller; si no, la última
+      destino = (deLaPlaca.find((o) => o.estado !== "ENTREGADO") ?? deLaPlaca[0])?.numero ?? null;
+    }
+    if (!destino) return false;
+    set({ ordenFoco: destino });
+    useDashboardStore.getState().setSection("Visualizador");
+    return true;
+  },
 
   registrar: async (input) => {
     const placa = input.placa.toUpperCase().trim();

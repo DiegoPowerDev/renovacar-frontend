@@ -90,7 +90,7 @@ export const GUIAS: Record<string, GuiaSeccion> = {
       { titulo: "Comercial", texto: "Aquí se trabaja cada lead hasta convertirlo en un vehículo en el taller.", target: H1 },
       { titulo: "Nuevo lead", texto: "Registra la consulta apenas llega: nombre, teléfono o placa y de dónde vino. Si ya existe un lead con ese teléfono o placa, te avisa.", target: '[data-tour="nuevo-lead"]' },
       { titulo: "Indicadores rápidos", texto: "Leads del periodo, los que siguen sin contactar (más de 24 h), lo cotizado en seguimiento y la conversión.", target: KPIS },
-      { titulo: "Embudo, lista e indicadores", texto: "Embudo: tarjetas por estado. Lista: tabla con filtros. Indicadores: resultados por vendedor y fuente, motivos de pérdida e inversión en publicidad.", target: '[data-tour="pestanas"]' },
+      { titulo: "Por etapa, lista e indicadores", texto: "Por etapa: tarjetas según en qué va cada cliente. Lista: tabla con filtros. Indicadores: resultados por vendedor y fuente, motivos de pérdida e inversión en publicidad.", target: '[data-tour="pestanas"]' },
     ],
     consejo: "Abre un lead para llamar o escribir por WhatsApp con un toque; al volver, registra qué se habló.",
   },

@@ -38,6 +38,7 @@ import {
   type RegistroAuditoria,
 } from "@/lib/auditoria";
 import { Empty, KpiTile, PlacaBadge, inputCls, selectCls, stagger } from "@/components/kit";
+import { IrVisualizador } from "@/components/flujo/IrVisualizador";
 
 type Rango = "7" | "30" | "90" | "365";
 const RANGOS: { id: Rango; label: string }[] = [
@@ -348,8 +349,16 @@ function Fila({
             </span>
             <span className="tabular-nums">{r.fecha ? format(r.fecha, "HH:mm") : "—"}</span>
             <span style={{ color }}>{ENTIDAD_LABEL[r.entidad]}</span>
-            {r.ordenNumero && <span className="text-brand-300 font-mono">{r.ordenNumero}</span>}
-            {r.placa && <PlacaBadge placa={r.placa} className="scale-90 origin-left" />}
+            {r.ordenNumero && (
+              <IrVisualizador numero={r.ordenNumero} dentroDeBoton>
+                <span className="text-brand-300 font-mono">{r.ordenNumero}</span>
+              </IrVisualizador>
+            )}
+            {r.placa && (
+              <IrVisualizador numero={r.ordenNumero} placa={r.placa} dentroDeBoton>
+                <PlacaBadge placa={r.placa} className="scale-90 origin-left" />
+              </IrVisualizador>
+            )}
           </div>
         </div>
         {tieneDetalle && (

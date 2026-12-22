@@ -1,7 +1,7 @@
 "use client";
 
 // Comercial: leads desde el primer contacto hasta que el vehículo ingresa al
-// taller. Embudo (tablero por estado), lista, e indicadores por vendedor y fuente.
+// taller. Por etapa (tablero por estado), lista, e indicadores por vendedor y fuente.
 import { useEffect, useMemo, useState } from "react";
 import { format, formatDistanceToNowStrict, startOfMonth, startOfYear, subMonths } from "date-fns";
 import { es } from "date-fns/locale";
@@ -166,7 +166,7 @@ export default function ComercialDashboard() {
         <div data-tour="pestanas" className="flex gap-1 border-b border-white/10">
           {(
             [
-              ["embudo", "Embudo"],
+              ["embudo", "Por etapa"],
               ["lista", "Lista"],
               ["indicadores", "Indicadores"],
             ] as [Tab, string][]
@@ -495,7 +495,7 @@ function Indicadores({
     <div className="flex flex-col gap-5">
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <section className="rounded-2xl border border-white/10 bg-white/[0.05] p-4 rv-fade-up">
-          <p className="text-[11px] uppercase tracking-wider text-brand-300 mb-3">Embudo del periodo</p>
+          <p className="text-[11px] uppercase tracking-wider text-brand-300 mb-3">Del primer contacto al taller</p>
           <div className="flex flex-col gap-2.5">
             {pasos.map((p, i) => (
               <div key={p.id} className="grid grid-cols-[110px_1fr_auto] items-center gap-3">

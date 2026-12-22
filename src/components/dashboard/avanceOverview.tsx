@@ -40,6 +40,7 @@ import {
   stagger,
 } from "@/components/kit";
 import { PASO_ICON } from "@/components/flujo/pasoMeta";
+import { IrVisualizador } from "@/components/flujo/IrVisualizador";
 
 const ETAPAS: PasoId[] = ["RECEPCION", "COTIZACION", ...AREAS, "CALIDAD", "PAGO", "ENTREGA"];
 
@@ -290,7 +291,9 @@ export default function AvanceOverview() {
                 const r = resumenFlujo(o);
                 return (
                   <li key={o.id} className="flex items-center gap-3 rv-fade-up" style={stagger(i, 50)}>
-                    <PlacaBadge placa={o.placa} />
+                    <IrVisualizador numero={o.numero}>
+                      <PlacaBadge placa={o.placa} />
+                    </IrVisualizador>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs text-white truncate">{o.clienteNombre || o.numero}</p>
                       <p className="text-[10px] text-rose-300">
@@ -361,7 +364,11 @@ export default function AvanceOverview() {
                     <span className="absolute left-[4.5px] top-4 bottom-0 w-px bg-white/10" />
                   )}
                   <p className="text-xs text-white/85 leading-snug">
-                    {a.placa && <span className="font-mono font-semibold text-white mr-1">{a.placa}</span>}
+                    {a.placa && (
+                      <IrVisualizador placa={a.placa} className="mr-1">
+                        <span className="font-mono font-semibold text-white">{a.placa}</span>
+                      </IrVisualizador>
+                    )}
                     {a.mensaje}
                   </p>
                   <p className="text-[10px] text-white/55 mt-0.5">

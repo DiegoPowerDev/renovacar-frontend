@@ -17,6 +17,8 @@ import {
   Banknote,
 } from "lucide-react";
 import { formatDate } from "date-fns";
+import { cn } from "@/lib/utils";
+import { useFilaVisualizador } from "@/components/flujo/IrVisualizador";
 
 const COLORES_ESTADO: Record<string, string> = {
   BORRADOR: "#94a3b8",
@@ -45,6 +47,7 @@ function fmtDate(value: Date | string | null | undefined) {
 export default function HistorialDashboard() {
   // precios, cobros y saldos solo para quien tiene "montos.view"
   const verMontos = useAuthStore((s) => s.can)("montos.view");
+  const fila = useFilaVisualizador();
   const { vehiculos } = useVehiculosStore();
   const { ordenes } = useOrdenesStore();
   const { clientes } = useClientesStore();
@@ -315,7 +318,8 @@ export default function HistorialDashboard() {
                       return (
                         <tr
                           key={ot.id}
-                          className="border-b border-white/[0.08] hover:bg-white/[0.07]"
+                          {...fila({ numero: ot.numero })}
+                          className={cn("border-b border-white/[0.08] hover:bg-white/[0.07]", fila({ numero: ot.numero }).className)}
                         >
                           <td className="px-4 py-3 font-medium text-emerald-400">
                             {ot.numero}
