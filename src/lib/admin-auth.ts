@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminApp, getAdminDb } from "@/lib/firebase-admin";
-import { normalizarRoles, type AppRole } from "@/lib/roles";
+import { normalizarRoles, ROLE_INFO, type AppRole } from "@/lib/roles";
 
 export class HttpError extends Error {
   constructor(
@@ -85,6 +85,78 @@ export async function auditar(
   } catch (err) {
     console.warn("auditoría no registrada:", err);
   }
+  // Copia en el historial del dueño
+  try {
+    await getAdminDb().collection("auditoria").add(registroDueno(actor, accion, objetivo, detalle));
+  } catch (err) {
+    console.warn("historial del dueño no registrado:", err);
+  }
+}
+
+const rolesTxt = (v: unknown) =>
+  Array.isArray(v) && v.length ? v.map((r) => ROLE_INFO[r as AppRole]?.label ?? String(r)).join(", ") : "—";
+
+/** Traduce la auditoría de cuentas al formato del historial del dueño */
+function registroDueno(
+  actor: Actor,
+  accion: AccionAuditoria,
+  objetivo: { uid: string; email?: string | null },
+  detalle?: Record<string, unknown>,
+) {
+  const quien = objetivo.email || objetivo.uid;
+  const c = (label: string, antes: unknown, despues: unknown) => ({
+    campo: label,
+    label,
+    antes: antes == null || antes === "" ? "—" : String(antes),
+    despues: despues == null || despues === "" ? "—" : String(despues),
+  });
+  let titulo = `Cuenta modificada: ${quien}`;
+  let tipo = "EDITAR";
+  let cambios: ReturnType<typeof c>[] = [];
+  switch (accion) {
+    case "CREAR":
+      tipo = "CREAR";
+      titulo = `Cuenta creada: ${quien}`;
+      cambios = [c("Roles", null, rolesTxt(detalle?.roles)), c("Activa", null, detalle?.activo === false ? "No" : "Sí")];
+      break;
+    case "ROLES":
+      tipo = "ROLES";
+      titulo = `Roles cambiados: ${quien}`;
+      cambios = [c("Roles", rolesTxt(detalle?.antes), rolesTxt(detalle?.despues))];
+      break;
+    case "ACTIVAR":
+    case "DESACTIVAR":
+      tipo = "ACCESO";
+      titulo = `Cuenta ${accion === "ACTIVAR" ? "activada" : "desactivada"}: ${quien}`;
+      cambios = [c("Activa", accion === "ACTIVAR" ? "No" : "Sí", accion === "ACTIVAR" ? "Sí" : "No")];
+      break;
+    case "PASSWORD":
+      tipo = "ACCESO";
+      titulo = `Contraseña cambiada: ${quien}`;
+      cambios = [c("Contraseña", "••••", "nueva")];
+      break;
+    case "ELIMINAR":
+      tipo = "ELIMINAR";
+      titulo = `Cuenta eliminada: ${quien}`;
+      cambios = [c("Roles", rolesTxt(detalle?.roles), null)];
+      break;
+    default:
+      cambios = Object.entries(detalle ?? {}).map(([k, v]) => c(k === "nombre" ? "Nombre" : k === "email" ? "Correo" : k, null, v));
+  }
+  return {
+    entidad: "USUARIO",
+    accion: tipo,
+    titulo,
+    entidadId: objetivo.uid,
+    cambios,
+    ordenNumero: null,
+    placa: null,
+    porUid: actor.uid,
+    porNombre: actor.nombre || actor.email,
+    porRoles: actor.roles,
+    origen: "superadmin",
+    fecha: FieldValue.serverTimestamp(),
+  };
 }
 
 /** Respuesta JSON uniforme para errores */

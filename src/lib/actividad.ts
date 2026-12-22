@@ -9,7 +9,7 @@ import {
 import { db } from "@/firebase/config";
 import { useAuthStore } from "@/stores/useAuthStore";
 
-export type TipoActividad = "ORDEN" | "FLUJO" | "PAGO" | "ALMACEN";
+export type TipoActividad = "ORDEN" | "FLUJO" | "PAGO" | "ALMACEN" | "CLIENTE" | "VEHICULO";
 
 export type Actividad = {
   id: string;
@@ -35,13 +35,37 @@ export function actorActual() {
   };
 }
 
+/**
+ * Origen de las acciones en curso (p. ej. "asistente"). Mientras se ejecuta
+ * `conOrigen`, cada actividad registrada lleva la marca para la bitácora.
+ */
+let origenActual: string | null = null;
+
+export async function conOrigen<T>(origen: string, fn: () => Promise<T>): Promise<T> {
+  const previo = origenActual;
+  origenActual = origen;
+  try {
+    return await fn();
+  } finally {
+    origenActual = previo;
+  }
+}
+
+/** Origen en curso (lo usa también la auditoría) */
+export function origenEnCurso() {
+  return origenActual;
+}
+
 /** No bloqueante: si falla, solo se registra en consola. */
 export async function registrarActividad(
   a: Omit<Actividad, "id" | "fecha" | "porNombre"> & { porNombre?: string },
 ) {
+  const origen = origenActual;
   try {
     await addDoc(collection(db, COL_ACTIVIDAD), {
       ...a,
+      mensaje: origen === "asistente" ? `${a.mensaje} · vía asistente` : a.mensaje,
+      origen,
       ordenNumero: a.ordenNumero ?? null,
       placa: a.placa ?? null,
       paso: a.paso ?? null,

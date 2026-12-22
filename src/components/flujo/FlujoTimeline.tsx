@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { formatDistanceToNow, format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   AREAS,
+  AREAS_TODAS,
   AREA_LABEL,
   PASOS,
   estadoPaso,
@@ -41,6 +42,8 @@ import {
   stagger,
 } from "@/components/kit";
 import { PASO_ICON, RESPONSABLE } from "./pasoMeta";
+import { useProduccionStore } from "@/stores/useProduccionStore";
+import { CalidadPanel, EntregaPanel, EtapaFicha, PagoExtra, RecepcionPanel, tienePanel } from "./PanelesPaso";
 
 type Accion = { paso: PasoId; tipo: "aprobar" | "observar" } | null;
 
@@ -67,8 +70,16 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
 
   const resumen = useMemo(() => (orden ? resumenFlujo(orden) : null), [orden]);
 
+  // Destajos, retrabajos y personal para la ficha de producción
+  const uid = useAuthStore((s) => s.profile?.uid);
+  const gestion = can("produccion.revisar") || can("destajos.valorizar") || can("destajos.pagar");
+  const subscribeProd = useProduccionStore((s) => s.subscribe);
+  useEffect(() => {
+    if (uid) subscribeProd(gestion ? "gestion" : "propio", uid);
+  }, [uid, gestion, subscribeProd]);
+
   if (!orden || !resumen) {
-    return <p className="text-sm text-white/40">Orden no encontrada.</p>;
+    return <p className="text-sm text-white/60">Orden no encontrada.</p>;
   }
 
   const cancelada = orden.estado === "CANCELADA";
@@ -130,7 +141,7 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
   return (
     <div className="flex flex-col gap-5">
       {/* Cabecera: progreso + áreas */}
-      <div className="flex items-center gap-4 p-4 rounded-2xl border border-white/10 bg-white/[0.03] rv-fade-up">
+      <div className="flex items-center gap-4 p-4 rounded-2xl border border-white/10 bg-white/[0.05] rv-fade-up">
         <ProgressRing
           value={resumen.progreso}
           size={84}
@@ -147,13 +158,13 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
                 ? "Flujo completado 🎉"
                 : `${resumen.aprobados} de ${resumen.total} pasos aprobados`}
           </p>
-          <p className="text-xs text-white/40 mt-0.5">
+          <p className="text-xs text-white/60 mt-0.5">
             {resumen.actuales.length > 0 && !cancelada
               ? `Ahora: ${resumen.actuales.map((p) => PASOS[p].label).join(" · ")}`
               : "—"}
           </p>
           <div className="flex flex-wrap gap-1.5 mt-2.5">
-            {AREAS.map((a) => {
+            {[...AREAS_TODAS.filter((a) => !AREAS.includes(a) && orden.areas.includes(a)), ...AREAS].map((a) => {
               const activa = orden.areas.includes(a);
               const est = activa ? estadoPaso(orden, a) : undefined;
               const bloqueada = activa && est !== "PENDIENTE";
@@ -175,7 +186,7 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
                   }
                   className={cn(
                     "text-[11px] px-2.5 py-1 rounded-full border transition active:scale-95",
-                    activa ? "font-medium" : "border-dashed border-white/20 text-white/40 hover:text-white/70",
+                    activa ? "font-medium" : "border-dashed border-white/20 text-white/60 hover:text-white/80",
                     bloqueada && "cursor-not-allowed",
                   )}
                   style={
@@ -194,7 +205,7 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
               );
             })}
             {orden.areas.length === 0 && !puedeEditarAreas && (
-              <span className="text-[11px] text-white/40">Sin áreas asignadas</span>
+              <span className="text-[11px] text-white/60">Sin áreas asignadas</span>
             )}
           </div>
         </div>
@@ -202,7 +213,7 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
 
       {orden.areas.length === 0 && !cancelada && (
         <p className="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2 rv-fade-in">
-          Esta orden no tiene áreas. Agrega Mecánica, Planchado y/o Pintura según el trabajo.
+          Esta orden no tiene áreas. Agrega las etapas de producción que lleva el trabajo.
         </p>
       )}
 
@@ -225,13 +236,16 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
             .filter((x) => estadoPaso(orden, x) !== "APROBADO")
             .map((x) => PASOS[x].label);
 
+          const conPanel = tienePanel(p.id);
           const puedeIniciar =
-            activo && permitido && cfg.conProceso && (p.estado === "PENDIENTE" || p.estado === "OBSERVADO");
+            !conPanel && activo && permitido && cfg.conProceso && (p.estado === "PENDIENTE" || p.estado === "OBSERVADO");
           const puedeAprobar =
+            !conPanel &&
             activo &&
             permitido &&
             (cfg.conProceso ? p.estado === "EN_PROCESO" || p.estado === "OBSERVADO" : true);
           const puedeObservar =
+            !conPanel &&
             permitido &&
             !cancelada &&
             p.desbloqueado &&
@@ -243,7 +257,7 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
               ? cfg.hex
               : p.estado === "OBSERVADO"
                 ? "#f43f5e"
-                : p.estado === "EN_PROCESO"
+                : p.estado === "EN_PROCESO" || p.estado === "TERMINADO"
                   ? cfg.hex
                   : activo
                     ? "rgb(255 255 255 / 0.6)"
@@ -300,7 +314,7 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
               <div
                 className={cn(
                   "flex-1 min-w-0 rounded-xl border px-3.5 py-3 transition-colors",
-                  activo ? "border-white/15 bg-white/[0.05]" : "border-white/5 bg-white/[0.02]",
+                  activo ? "border-white/15 bg-white/[0.05]" : "border-white/[0.08] bg-white/[0.04]",
                   !p.desbloqueado && "opacity-60",
                 )}
               >
@@ -309,26 +323,33 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
                     <p className="text-sm font-medium text-white flex items-center gap-2">
                       {cfg.label}
                     </p>
-                    <p className="text-[11px] text-white/40">{cfg.descripcion}</p>
+                    <p className="text-[11px] text-white/60">{cfg.descripcion}</p>
                   </div>
                   <EstadoPasoBadge estado={p.estado} />
                 </div>
 
                 {/* detalle registrado */}
                 {reg?.porNombre && p.estado !== "PENDIENTE" && (
-                  <p className="text-[11px] text-white/50 mt-2">
-                    {p.estado === "APROBADO" ? "Aprobado" : p.estado === "EN_PROCESO" ? "Iniciado" : "Observado"} por{" "}
-                    <span className="text-white/80">{reg.porNombre}</span>{" "}
+                  <p className="text-[11px] text-white/65 mt-2">
+                    {p.estado === "APROBADO"
+                      ? "Aprobado"
+                      : p.estado === "EN_PROCESO"
+                        ? "Iniciado"
+                        : p.estado === "TERMINADO"
+                          ? "Terminado"
+                          : "Observado"}{" "}
+                    por{" "}
+                    <span className="text-white/85">{reg.porNombre}</span>{" "}
                     {hace(p.estado === "APROBADO" ? reg.fin : reg.inicio) ?? ""}
                     {p.estado === "APROBADO" && reg.inicio && reg.fin && cfg.conProceso && (
-                      <span className="text-white/35">
+                      <span className="text-white/55">
                         {" "}· duró {formatDistanceToNow(reg.inicio, { locale: es }).replace("alrededor de ", "")}
                       </span>
                     )}
                   </p>
                 )}
                 {p.id === "CALIDAD" && orden.controlCalidad?.fecha && p.estado === "APROBADO" && !reg?.porNombre && (
-                  <p className="text-[11px] text-white/50 mt-2">
+                  <p className="text-[11px] text-white/65 mt-2">
                     Inspector: {orden.controlCalidad.inspector || "—"} ·{" "}
                     {format(orden.controlCalidad.fecha, "dd/MM/yyyy HH:mm")}
                   </p>
@@ -339,7 +360,7 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
                       "text-xs mt-2 px-2.5 py-1.5 rounded-lg border",
                       p.estado === "OBSERVADO"
                         ? "text-rose-200 bg-rose-500/10 border-rose-500/20"
-                        : "text-white/70 bg-white/5 border-white/10",
+                        : "text-white/80 bg-white/[0.07] border-white/10",
                     )}
                   >
                     “{reg.nota}”
@@ -364,7 +385,7 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
                 {p.id === "PAGO" && orden.total > 0 && (
                   <div className="mt-2.5">
                     <div className="flex justify-between text-[11px] mb-1">
-                      <span className="text-white/50">
+                      <span className="text-white/65">
                         Pagado {formatoSoles(orden.totalPagado)} de {formatoSoles(orden.total)}
                       </span>
                       <span className={orden.saldoPendiente > 0 ? "text-amber-300" : "text-emerald-300"}>
@@ -380,13 +401,13 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
 
                 {/* bloqueos / responsable */}
                 {!p.desbloqueado && faltan.length > 0 && !cancelada && (
-                  <p className="text-[11px] text-white/40 mt-2 flex items-center gap-1">
+                  <p className="text-[11px] text-white/60 mt-2 flex items-center gap-1">
                     <Lock size={11} /> Espera: {faltan.join(", ")}
                   </p>
                 )}
-                {activo && !permitido && (
-                  <p className="text-[11px] text-white/40 mt-2">
-                    Lo aprueba: <span className="text-white/60">{RESPONSABLE[cfg.permiso] ?? cfg.permiso}</span>
+                {activo && !permitido && !conPanel && (
+                  <p className="text-[11px] text-white/60 mt-2">
+                    Lo aprueba: <span className="text-white/75">{RESPONSABLE[cfg.permiso] ?? cfg.permiso}</span>
                   </p>
                 )}
 
@@ -409,7 +430,8 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
                         type="button"
                         className={btnPrimary + " h-8 text-xs"}
                         disabled={
-                          !!busy || (p.id === "PAGO" && (orden.saldoPendiente > 0 || !(orden.total > 0)))
+                          !!busy ||
+                          (p.id === "PAGO" && ((orden.saldoPendiente > 0 && !orden.excepcionSaldo) || !(orden.total > 0)))
                         }
                         title={p.id === "PAGO" && orden.saldoPendiente > 0 ? "Aún hay saldo pendiente" : undefined}
                         onClick={() => abrir(p.id, "aprobar")}
@@ -431,9 +453,18 @@ export default function FlujoTimeline({ ordenId }: { ordenId: string }) {
                   </div>
                 )}
 
+                {/* paneles propios */}
+                {cfg.area && cfg.area !== "MECANICA" && orden.areas.includes(cfg.area) && (
+                  <EtapaFicha orden={orden} paso={cfg.area} />
+                )}
+                {p.id === "RECEPCION" && <RecepcionPanel orden={orden} />}
+                {p.id === "CALIDAD" && (p.desbloqueado || orden.controlCalidad) && <CalidadPanel orden={orden} />}
+                {p.id === "ENTREGA" && <EntregaPanel orden={orden} />}
+                {p.id === "PAGO" && <PagoExtra orden={orden} />}
+
                 {/* aviso de consumo al iniciar */}
                 {puedeIniciar && cfg.area && !reg?.consumo && previewConsumo(cfg.area) && (
-                  <p className="text-[10px] text-white/35 mt-2 leading-relaxed">
+                  <p className="text-[10px] text-white/55 mt-2 leading-relaxed">
                     Al iniciar se descontará del almacén según la receta de los servicios de esta orden.
                   </p>
                 )}

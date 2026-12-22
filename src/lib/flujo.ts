@@ -4,21 +4,57 @@
 
 import type { Permission } from "@/lib/roles";
 
-export type Area = "MECANICA" | "PLANCHADO" | "PINTURA";
-
-export const AREAS: Area[] = ["MECANICA", "PLANCHADO", "PINTURA"];
-
-export type PasoId =
-  | "RECEPCION"
-  | "COTIZACION"
+/**
+ * Etapas de producción. Se eligen por orden y se trabajan en esta secuencia.
+ * MECANICA es un área antigua: solo se muestra en órdenes que ya la tenían.
+ */
+export type Area =
   | "MECANICA"
+  | "DESARMADO"
   | "PLANCHADO"
+  | "PREPARADO"
   | "PINTURA"
-  | "CALIDAD"
-  | "PAGO"
-  | "ENTREGA";
+  | "ARMADO"
+  | "PULIDO";
 
-export type EstadoPaso = "PENDIENTE" | "EN_PROCESO" | "APROBADO" | "OBSERVADO";
+/** Etapas que se pueden elegir al crear o editar una orden (en orden) */
+export const AREAS: Area[] = ["DESARMADO", "PLANCHADO", "PREPARADO", "PINTURA", "ARMADO", "PULIDO"];
+
+/** Todas, incluidas las antiguas (para leer órdenes existentes) */
+export const AREAS_TODAS: Area[] = ["MECANICA", ...AREAS];
+
+export type PasoId = "RECEPCION" | "COTIZACION" | Area | "CALIDAD" | "PAGO" | "ENTREGA";
+
+/**
+ * TERMINADO = el responsable cerró la etapa con evidencia y espera
+ * la revisión del jefe de taller (que la aprueba o la devuelve).
+ */
+export type EstadoPaso = "PENDIENTE" | "EN_PROCESO" | "TERMINADO" | "APROBADO" | "OBSERVADO";
+
+/** Foto subida a R2 (fecha en milisegundos) */
+export type Foto = {
+  url: string;
+  key: string;
+  etiqueta?: string | null;
+  porUid?: string | null;
+  porNombre?: string | null;
+  fecha: number;
+};
+
+export type TipoAvance = "AVANCE" | "INCIDENCIA" | "MATERIAL";
+
+/** Nota de avance registrada durante una etapa */
+export type Avance = {
+  id: string;
+  tipo: TipoAvance;
+  texto: string;
+  fotos?: Foto[];
+  porUid?: string | null;
+  porNombre?: string | null;
+  fecha: number;
+};
+
+export type Modalidad = "DESTAJO" | "PLANILLA";
 
 export type ConsumoMaterial = {
   materialId: string;
@@ -35,6 +71,17 @@ export type RegistroPaso = {
   fin?: Date | null;
   nota?: string | null;
   consumo?: ConsumoMaterial[] | null;
+  /** quién trabaja la etapa (ficha de producción) */
+  responsableUid?: string | null;
+  responsableNombre?: string | null;
+  modalidad?: Modalidad | null;
+  /** evidencia fotográfica de la etapa */
+  evidencias?: Foto[];
+  avances?: Avance[];
+  /** veces que la etapa fue devuelta para corregir */
+  reprocesos?: number;
+  terminadoEn?: Date | null;
+  revisadoPor?: string | null;
 };
 
 export type FlujoOrden = Partial<Record<PasoId, RegistroPaso>>;
@@ -45,7 +92,7 @@ export type PasoConfig = {
   descripcion: string;
   permiso: Permission;
   /** clave de color (tailwind) */
-  color: "slate" | "sky" | "orange" | "amber" | "fuchsia" | "violet" | "emerald" | "teal";
+  color: string;
   hex: string;
   /** si el paso tiene fase "en proceso" (iniciar → aprobar) */
   conProceso: boolean;
@@ -74,12 +121,22 @@ export const PASOS: Record<PasoId, PasoConfig> = {
   MECANICA: {
     id: "MECANICA",
     label: "Mecánica",
-    descripcion: "Trabajos mecánicos",
+    descripcion: "Trabajos mecánicos (área antigua)",
     permiso: "area.mecanica",
     color: "orange",
     hex: "#fb923c",
     conProceso: true,
     area: "MECANICA",
+  },
+  DESARMADO: {
+    id: "DESARMADO",
+    label: "Desarmado",
+    descripcion: "Retiro de piezas, molduras y accesorios",
+    permiso: "area.desarmado",
+    color: "orange",
+    hex: "#f97316",
+    conProceso: true,
+    area: "DESARMADO",
   },
   PLANCHADO: {
     id: "PLANCHADO",
@@ -91,15 +148,45 @@ export const PASOS: Record<PasoId, PasoConfig> = {
     conProceso: true,
     area: "PLANCHADO",
   },
+  PREPARADO: {
+    id: "PREPARADO",
+    label: "Preparado",
+    descripcion: "Masillado, lijado y fondeado",
+    permiso: "area.preparado",
+    color: "lime",
+    hex: "#a3e635",
+    conProceso: true,
+    area: "PREPARADO",
+  },
   PINTURA: {
     id: "PINTURA",
     label: "Pintura",
-    descripcion: "Preparación, pintado y pulido",
+    descripcion: "Aplicación de color y barniz",
     permiso: "area.pintura",
     color: "fuchsia",
     hex: "#e879f9",
     conProceso: true,
     area: "PINTURA",
+  },
+  ARMADO: {
+    id: "ARMADO",
+    label: "Armado",
+    descripcion: "Montaje de piezas, clips, luces y sensores",
+    permiso: "area.armado",
+    color: "blue",
+    hex: "#60a5fa",
+    conProceso: true,
+    area: "ARMADO",
+  },
+  PULIDO: {
+    id: "PULIDO",
+    label: "Pulido / detailing",
+    descripcion: "Pulido, limpieza y acabado final",
+    permiso: "area.pulido",
+    color: "cyan",
+    hex: "#22d3ee",
+    conProceso: true,
+    area: "PULIDO",
   },
   CALIDAD: {
     id: "CALIDAD",
@@ -132,9 +219,20 @@ export const PASOS: Record<PasoId, PasoConfig> = {
 
 export const AREA_LABEL: Record<Area, string> = {
   MECANICA: "Mecánica",
+  DESARMADO: "Desarmado",
   PLANCHADO: "Planchado",
+  PREPARADO: "Preparado",
   PINTURA: "Pintura",
+  ARMADO: "Armado",
+  PULIDO: "Pulido",
 };
+
+/** Permiso para revisar (aprobar o devolver) una etapa de producción terminada */
+export const PERMISO_REVISION: Permission = "produccion.revisar";
+
+export function esArea(p: string): p is Area {
+  return (AREAS_TODAS as string[]).includes(p);
+}
 
 /** Datos mínimos de una orden que necesita el flujo */
 export type OrdenFlujoInput = {
@@ -146,11 +244,13 @@ export type OrdenFlujoInput = {
   saldoPendiente: number;
   controlCalidad?: { aprobado?: boolean } | null;
   entrega?: unknown | null;
+  /** saldo pendiente autorizado para entregar (dueño / administración) */
+  excepcionSaldo?: unknown | null;
 };
 
 export function normalizarAreas(areas: unknown): Area[] {
   if (!Array.isArray(areas)) return [];
-  return AREAS.filter((a) => areas.includes(a));
+  return AREAS_TODAS.filter((a) => areas.includes(a));
 }
 
 /** Pasos que aplican a una orden según sus áreas, en orden */
@@ -217,15 +317,20 @@ export function prerequisitos(
     case "COTIZACION":
       return ["RECEPCION"];
     case "MECANICA":
-    case "PLANCHADO":
-      // Requiere el vehículo en taller (recepción) y la cotización aceptada.
-      // Mecánica y planchado pueden ir en paralelo.
+      // Área antigua: va en paralelo
       return ["RECEPCION", "COTIZACION"];
+    case "DESARMADO":
+    case "PLANCHADO":
+    case "PREPARADO":
     case "PINTURA":
-      // Pintura espera a planchado si la orden lo incluye
-      return areas.includes("PLANCHADO")
-        ? ["RECEPCION", "COTIZACION", "PLANCHADO"]
-        : ["RECEPCION", "COTIZACION"];
+    case "ARMADO":
+    case "PULIDO": {
+      // Las etapas de producción van en secuencia: cada una espera a la anterior de la orden
+      const prod = areas.filter((a) => a !== "MECANICA");
+      const i = prod.indexOf(paso);
+      const previa = i > 0 ? prod[i - 1] : null;
+      return previa ? ["RECEPCION", "COTIZACION", previa] : ["RECEPCION", "COTIZACION"];
+    }
     case "CALIDAD":
       return ["RECEPCION", "COTIZACION", ...areas];
     case "PAGO":
@@ -264,7 +369,8 @@ export function resumenFlujo(orden: OrdenFlujoInput): ResumenFlujo {
   }));
   const aprobados = pasos.filter((p) => p.estado === "APROBADO").length;
   const enProceso = pasos.filter((p) => p.estado === "EN_PROCESO").length;
-  const progreso = Math.round(((aprobados + enProceso * 0.5) / ids.length) * 100);
+  const terminados = pasos.filter((p) => p.estado === "TERMINADO").length;
+  const progreso = Math.round(((aprobados + enProceso * 0.5 + terminados * 0.8) / ids.length) * 100);
   const actuales = pasos
     .filter((p) => p.desbloqueado && p.estado !== "APROBADO")
     .map((p) => p.id);
@@ -286,7 +392,7 @@ export function columnaTablero(orden: OrdenFlujoInput): PasoId | "CANCELADA" | "
   if (r.terminado) return "FINALIZADA";
   // Prioriza áreas en proceso, luego el primer paso activo
   const enProceso = r.pasos.find(
-    (p) => p.estado === "EN_PROCESO" && PASOS[p.id].area,
+    (p) => (p.estado === "EN_PROCESO" || p.estado === "TERMINADO") && PASOS[p.id].area,
   );
   if (enProceso) return enProceso.id;
   return r.actuales[0] ?? "RECEPCION";
@@ -295,6 +401,7 @@ export function columnaTablero(orden: OrdenFlujoInput): PasoId | "CANCELADA" | "
 export const ESTADO_PASO_LABEL: Record<EstadoPaso, string> = {
   PENDIENTE: "Pendiente",
   EN_PROCESO: "En proceso",
+  TERMINADO: "Por revisar",
   APROBADO: "Aprobado",
   OBSERVADO: "Observado",
 };
@@ -305,5 +412,113 @@ export function puedeActuar(
   can: (p: Permission) => boolean,
 ): boolean {
   if (orden.estado === "CANCELADA") return false;
-  return resumenFlujo(orden).actuales.some((p) => can(PASOS[p].permiso));
+  return resumenFlujo(orden).pasos.some(
+    (p) =>
+      p.desbloqueado &&
+      p.estado !== "APROBADO" &&
+      (p.estado === "TERMINADO" ? can(PERMISO_REVISION) : can(PASOS[p.id].permiso)),
+  );
+}
+
+// ======================
+// FICHA DE PRODUCCIÓN
+// ======================
+
+/** Fotos mínimas de la recepción (evidencia inicial) */
+export const FOTOS_RECEPCION = [
+  { id: "frontal", label: "Frontal", obligatoria: true },
+  { id: "posterior", label: "Posterior", obligatoria: true },
+  { id: "lateral_izq", label: "Lateral izquierdo", obligatoria: true },
+  { id: "lateral_der", label: "Lateral derecho", obligatoria: true },
+  { id: "techo", label: "Techo", obligatoria: false },
+  { id: "interior", label: "Interior", obligatoria: false },
+  { id: "tablero", label: "Tablero (km y combustible)", obligatoria: false },
+] as const;
+
+export type FotoRecepcionId = (typeof FOTOS_RECEPCION)[number]["id"];
+
+/** Qué falta para poder terminar una etapa de producción */
+export function faltantesParaTerminar(reg: RegistroPaso | undefined | null): string[] {
+  const f: string[] = [];
+  if (!reg?.responsableNombre) f.push("asignar un responsable");
+  if (!reg?.evidencias?.length) f.push("subir al menos una foto de evidencia");
+  return f;
+}
+
+// ======================
+// CONTROL DE CALIDAD
+// ======================
+export type ResultadoQC = "APROBADO" | "OBSERVADO" | "RECHAZADO";
+
+export const RESULTADO_QC_LABEL: Record<ResultadoQC, string> = {
+  APROBADO: "Aprobado",
+  OBSERVADO: "Observado",
+  RECHAZADO: "Rechazado",
+};
+
+export type SeccionQC = {
+  id: "CARROCERIA" | "PINTURA" | "ARMADO" | "PULIDO";
+  label: string;
+  /** etapas a las que se devuelve el trabajo si la sección falla */
+  etapas: Area[];
+  items: string[];
+};
+
+export const CHECKLIST_QC: SeccionQC[] = [
+  { id: "CARROCERIA", label: "Carrocería", etapas: ["PLANCHADO"], items: ["Alineación", "Filos", "Paneles", "Separaciones"] },
+  {
+    id: "PINTURA",
+    label: "Pintura",
+    etapas: ["PINTURA", "PREPARADO"],
+    items: ["Color", "Brillo", "Uniformidad", "Descuelgues", "Contaminación", "Bordes", "Defectos"],
+  },
+  { id: "ARMADO", label: "Armado", etapas: ["ARMADO"], items: ["Clips", "Molduras", "Luces", "Sensores", "Accesorios"] },
+  { id: "PULIDO", label: "Pulido / detailing", etapas: ["PULIDO"], items: ["Hologramas", "Marcas", "Limpieza", "Acabado"] },
+];
+
+/** ok = conforme · obs = con observación · na = no aplica */
+export type MarcaQC = "ok" | "obs" | "na";
+
+export type ChecklistQC = Record<string, MarcaQC>;
+
+export function claveQC(seccion: SeccionQC["id"], item: string) {
+  return `${seccion}.${item}`;
+}
+
+/** Etapas de la orden sugeridas para devolver según los ítems observados */
+export function etapasDeObservaciones(checklist: ChecklistQC, areasOrden: Area[]): Area[] {
+  const set = new Set<Area>();
+  for (const sec of CHECKLIST_QC) {
+    const falla = sec.items.some((it) => checklist[claveQC(sec.id, it)] === "obs");
+    if (!falla) continue;
+    const enOrden = sec.etapas.find((e) => areasOrden.includes(e));
+    if (enOrden) set.add(enOrden);
+  }
+  return AREAS_TODAS.filter((a) => set.has(a));
+}
+
+// ======================
+// ENTREGA
+// ======================
+export type CondicionEntrega = { id: string; label: string; ok: boolean; detalle?: string };
+
+export function checklistEntrega(
+  orden: OrdenFlujoInput & { fotosFinales?: number; documentacionCompleta?: boolean },
+): CondicionEntrega[] {
+  const prod = normalizarAreas(orden.areas);
+  const prodOk = prod.every((a) => estadoPaso(orden, a) === "APROBADO");
+  const qcOk = estadoPaso(orden, "CALIDAD") === "APROBADO";
+  const fotos = orden.fotosFinales ?? 0;
+  const saldoOk = orden.saldoPendiente <= 0 || !!orden.excepcionSaldo;
+  return [
+    { id: "produccion", label: "Producción terminada", ok: prodOk },
+    { id: "calidad", label: "Control de calidad aprobado", ok: qcOk },
+    { id: "fotos", label: "Fotos finales", ok: fotos > 0, detalle: fotos ? `${fotos} foto(s)` : "Se suben en el control de calidad" },
+    { id: "documentacion", label: "Documentación completa", ok: !!orden.documentacionCompleta },
+    {
+      id: "saldo",
+      label: orden.saldoPendiente > 0 && orden.excepcionSaldo ? "Saldo pendiente autorizado" : "Saldo pagado",
+      ok: saldoOk,
+    },
+  ];
 }

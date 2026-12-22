@@ -11,20 +11,21 @@ import { useBootstrapStore } from "@/stores/useBootstrapStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { screens } from "@/content/screens";
 import RegistrarVehiculo from "@/components/registro/RegistrarVehiculo";
+import AsistenteChat from "@/components/asistente/AsistenteChat";
 
 function Cargando({ texto, error }: { texto: string; error?: string | null }) {
   return (
     <div className="w-full h-dvh flex flex-col items-center justify-center gap-5 bg-zinc-950 text-white">
       <div className="relative">
-        <div className="absolute inset-0 rounded-2xl bg-emerald-500/20 rv-ping" />
+        <div className="absolute inset-0 rounded-2xl bg-brand-500/25 rv-ping" />
         <div className="relative h-16 rounded-2xl bg-white px-3 flex items-center rv-pop">
           <Image src="/logo.webp" alt="Renova Car" width={169} height={50} className="h-12 w-auto object-contain" priority />
         </div>
       </div>
       <div className="w-40 h-1 rounded-full bg-white/10 overflow-hidden">
-        <div className="h-full w-1/2 rounded-full bg-emerald-500 rv-shimmer" style={{ animation: "rv-slide-load 1.1s ease-in-out infinite" }} />
+        <div className="h-full w-1/2 rounded-full bg-brand-500 rv-shimmer" style={{ animation: "rv-slide-load 1.1s ease-in-out infinite" }} />
       </div>
-      <p className="text-sm text-white/50">{texto}</p>
+      <p className="text-sm text-white/65">{texto}</p>
       {error && <p className="text-sm text-rose-400 max-w-sm text-center">{error}</p>}
     </div>
   );
@@ -80,10 +81,10 @@ export default function Home() {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(900px 500px at 85% -10%, rgb(16 185 129 / 0.07), transparent 60%), radial-gradient(700px 400px at 10% 110%, rgb(244 63 94 / 0.05), transparent 60%)",
+            "radial-gradient(1000px 520px at 85% -10%, rgb(92 108 246 / 0.16), transparent 62%), radial-gradient(760px 420px at 8% 110%, rgb(249 115 22 / 0.08), transparent 60%)",
         }}
       />
-      <EmberParticles count={14} maxOpacity={0.3} />
+      <EmberParticles count={10} maxOpacity={0.22} color="#fb923c" glow={2} />
 
       <DashboardSidebar />
       <main className="relative z-10 flex-1 min-w-0 overflow-y-auto rv-scroll pt-14 md:pt-0">
@@ -94,6 +95,8 @@ export default function Home() {
       </main>
       {/* asistente global "Registrar vehículo" (se abre desde el menú, tablero, etc.) */}
       <RegistrarVehiculo />
+      {/* asistente con IA (consultas y acciones con confirmación) */}
+      <AsistenteChat />
     </div>
   );
 }

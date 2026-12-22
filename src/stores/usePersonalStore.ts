@@ -17,6 +17,7 @@ import {
 import { db } from "@/firebase/config";
 import { normalizarRoles, type AppRole } from "@/lib/roles";
 import { actorActual, registrarActividad } from "@/lib/actividad";
+import { auditar, cambio } from "@/lib/auditoria";
 import { COL_ENTREGAS, salidaManual, type LineaSalida } from "@/stores/useAlmacenStore";
 
 // ======================
@@ -295,6 +296,7 @@ export const usePersonalStore = create<PersonalState>((set, get) => ({
       .filter((i) => i.materialId && Number(i.cantidad) > 0)
       .map((i) => ({ ...i, cantidad: Number(i.cantidad) }));
     const actor = actorActual();
+    const previa = get().cuotas[uid];
     await setDoc(doc(db, COL_CUOTAS, uid), {
       uid,
       nombre,
@@ -303,6 +305,24 @@ export const usePersonalStore = create<PersonalState>((set, get) => ({
       actualizadoPorUid: actor.uid,
       actualizadoPorNombre: actor.nombre,
       actualizadoEn: serverTimestamp(),
+    });
+    const linea = (i: CuotaItem) => `${i.cantidad} ${i.unidad}`;
+    const nombres = new Map<string, string>();
+    [...(previa?.items ?? []), ...limpios].forEach((i) => nombres.set(i.materialId, i.materialNombre));
+    const cambios = [...nombres].flatMap(([id, n]) => {
+      const a = previa?.items.find((i) => i.materialId === id);
+      const d = limpios.find((i) => i.materialId === id);
+      const va = a ? linea(a) : null;
+      const vd = d ? linea(d) : null;
+      return va === vd ? [] : [cambio(n, va, vd, id)];
+    });
+    if (previa && previa.periodo !== periodo) cambios.unshift(cambio("Periodo", PERIODO_LABEL[previa.periodo], PERIODO_LABEL[periodo]));
+    auditar({
+      entidad: "CUOTA",
+      accion: previa ? "EDITAR" : "CREAR",
+      entidadId: uid,
+      titulo: `Cuota de material de ${nombre} (${PERIODO_LABEL[periodo]})`,
+      cambios,
     });
     registrarActividad({
       tipo: "ALMACEN",

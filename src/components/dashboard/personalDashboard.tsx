@@ -120,9 +120,9 @@ export default function PersonalDashboard() {
     <div className="flex flex-col gap-6 p-4 md:p-6 lg:p-8">
       <header className="rv-fade-up">
         <h1 className="text-2xl font-semibold text-white flex items-center gap-2">
-          <Users className="text-emerald-400" size={24} /> Personal y materiales
+          <Users className="text-brand-300" size={24} /> Personal y materiales
         </h1>
-        <p className="text-sm text-white/50 mt-0.5">
+        <p className="text-sm text-white/65 mt-0.5">
           Entrega de materiales a técnicos con descuento automático del almacén y registro de quién entregó qué.
         </p>
       </header>
@@ -148,7 +148,7 @@ export default function PersonalDashboard() {
         />
       </div>
 
-      <div className="flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/10 w-fit max-w-full overflow-x-auto rv-scroll">
+      <div className="flex gap-1 p-1 rounded-xl bg-white/[0.05] border border-white/10 w-fit max-w-full overflow-x-auto rv-scroll">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -156,7 +156,7 @@ export default function PersonalDashboard() {
             onClick={() => setTab(t.id)}
             className={cn(
               "relative flex items-center gap-2 h-9 px-3 rounded-lg text-sm whitespace-nowrap transition-colors",
-              tab === t.id ? "bg-white/10 text-white" : "text-white/50 hover:text-white",
+              tab === t.id ? "bg-white/10 text-white" : "text-white/65 hover:text-white",
             )}
           >
             <t.icon size={15} /> {t.label}
@@ -172,7 +172,7 @@ export default function PersonalDashboard() {
 
       <div key={tab} className="rv-fade-in">
         {loading ? (
-          <div className="flex items-center gap-2 text-white/50 text-sm py-10 justify-center">
+          <div className="flex items-center gap-2 text-white/65 text-sm py-10 justify-center">
             <Loader2 size={16} className="rv-spin" /> Cargando…
           </div>
         ) : tab === "entregar" ? (
@@ -209,7 +209,7 @@ function BuscadorMaterial({
   }, [materiales, excluir, t]);
   return (
     <div className="relative">
-      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
       <input value={t} onChange={(e) => setT(e.target.value)} placeholder="Agregar material…" className={cn(inputCls, "pl-8")} />
       {res.length > 0 && (
         <div className="absolute z-20 mt-1 w-full rounded-lg border border-white/10 bg-zinc-900 shadow-xl overflow-hidden rv-fade-in">
@@ -221,11 +221,11 @@ function BuscadorMaterial({
                 onElegir(m);
                 setT("");
               }}
-              className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-white/5"
+              className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-white/[0.07]"
             >
               <Plus size={14} className="text-emerald-400" />
               <span className="text-sm text-white flex-1 truncate">{m.nombre}</span>
-              <span className="text-[11px] text-white/40">
+              <span className="text-[11px] text-white/60">
                 {m.stock} {m.unidad}
               </span>
             </button>
@@ -302,7 +302,7 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
     <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
       {/* personas */}
       <div className="flex flex-col gap-2">
-        <p className="text-[11px] uppercase tracking-wider text-white/35 px-1">¿A quién se entrega?</p>
+        <p className="text-[11px] uppercase tracking-wider text-white/55 px-1">¿A quién se entrega?</p>
         {receptores.map((p, i) => {
           const u = usoDeCuota(cuotas[p.uid], entregas, ahora);
           const max = u.length ? Math.max(...u.map((x) => x.pct)) : 0;
@@ -314,7 +314,7 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
               onClick={() => elegir(p)}
               className={cn(
                 "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors rv-fade-up",
-                sel ? "border-emerald-500/50 bg-emerald-500/10" : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]",
+                sel ? "border-emerald-500/50 bg-emerald-500/10" : "border-white/10 bg-white/[0.05] hover:bg-white/[0.06]",
               )}
               style={stagger(i, 40)}
             >
@@ -327,10 +327,10 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
               </div>
               {u.length > 0 ? (
                 <ProgressRing value={Math.min(max, 100)} size={34} stroke={4} color={max > 100 ? "#f43f5e" : max > 80 ? "#f59e0b" : "#10b981"}>
-                  <span className="text-[9px] text-white/70 tabular-nums">{Math.round(max)}%</span>
+                  <span className="text-[9px] text-white/80 tabular-nums">{Math.round(max)}%</span>
                 </ProgressRing>
               ) : (
-                <span className="text-[10px] text-white/30">Sin cuota</span>
+                <span className="text-[10px] text-white/50">Sin cuota</span>
               )}
             </button>
           );
@@ -338,12 +338,12 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
       </div>
 
       {/* formulario */}
-      <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-5">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 md:p-5">
         {!persona ? (
           <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center">
-            <HandCoins className="text-white/20" size={36} />
-            <p className="text-sm text-white/55 mt-3">Elige a la persona que recibe el material</p>
-            <p className="text-xs text-white/35 mt-1">Verás su cuota disponible y lo que ya recibió en el periodo.</p>
+            <HandCoins className="text-white/35" size={36} />
+            <p className="text-sm text-white/70 mt-3">Elige a la persona que recibe el material</p>
+            <p className="text-xs text-white/55 mt-1">Verás su cuota disponible y lo que ya recibió en el periodo.</p>
           </div>
         ) : (
           <div key={persona.uid} className="flex flex-col gap-4 rv-fade-up">
@@ -351,7 +351,7 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
               <Avatar persona={persona} size="size-11" />
               <div className="min-w-0">
                 <p className="text-base font-semibold text-white truncate">{persona.nombre}</p>
-                <p className="text-xs text-white/45">
+                <p className="text-xs text-white/65">
                   {cuotas[persona.uid] ? `Cuota ${PERIODO_LABEL[cuotas[persona.uid].periodo]}` : "Sin cuota fijada por el dueño"}
                 </p>
               </div>
@@ -364,7 +364,7 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
             />
 
             {lineas.length === 0 ? (
-              <p className="text-xs text-white/35 text-center py-6 border border-dashed border-white/10 rounded-xl">Agrega los materiales a entregar</p>
+              <p className="text-xs text-white/55 text-center py-6 border border-dashed border-white/10 rounded-xl">Agrega los materiales a entregar</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {lineas.map((l, i) => {
@@ -375,11 +375,11 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
                   const quedaCuota = c ? redondear(c.restante - cant) : null;
                   const quedaStock = redondear(m.stock - cant);
                   return (
-                    <li key={l.materialId} className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 rv-fade-up" style={stagger(i, 30)}>
+                    <li key={l.materialId} className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 rv-fade-up" style={stagger(i, 30)}>
                       <div className="flex items-center gap-3">
                         <div className="min-w-0 flex-1">
                           <p className="text-sm text-white truncate">{m.nombre}</p>
-                          <p className={cn("text-[11px]", quedaStock < 0 ? "text-rose-300" : "text-white/40")}>
+                          <p className={cn("text-[11px]", quedaStock < 0 ? "text-rose-300" : "text-white/60")}>
                             Almacén: {m.stock} → {quedaStock} {m.unidad}
                           </p>
                         </div>
@@ -393,11 +393,11 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
                           inputMode="decimal"
                           aria-label={`Cantidad de ${m.nombre}`}
                         />
-                        <span className="text-[11px] text-white/40 w-8">{m.unidad}</span>
+                        <span className="text-[11px] text-white/60 w-8">{m.unidad}</span>
                         <button
                           type="button"
                           onClick={() => setLineas((prev) => prev.filter((x) => x.materialId !== l.materialId))}
-                          className="p-1.5 rounded text-white/30 hover:text-rose-300"
+                          className="p-1.5 rounded text-white/50 hover:text-rose-300"
                           aria-label="Quitar"
                         >
                           <Trash2 size={14} />
@@ -406,7 +406,7 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
                       {c && (
                         <div className="mt-2">
                           <Bar value={Math.min(((c.usado + cant) / c.cantidad) * 100, 100)} color={quedaCuota! < 0 ? "#f43f5e" : "#10b981"} />
-                          <p className={cn("text-[10px] mt-1", quedaCuota! < 0 ? "text-rose-300" : "text-white/40")}>
+                          <p className={cn("text-[10px] mt-1", quedaCuota! < 0 ? "text-rose-300" : "text-white/60")}>
                             Cuota {c.cantidad} {m.unidad} {PERIODO_LABEL[cuotas[persona.uid].periodo]} · ya recibió {c.usado}
                             {quedaCuota! < 0 ? ` · excede en ${Math.abs(quedaCuota!)} ${m.unidad}` : ` · le quedarán ${quedaCuota}`}
                           </p>
@@ -420,7 +420,7 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs text-white/55">Para la orden (opcional)</span>
+                <span className="text-xs text-white/70">Para la orden (opcional)</span>
                 <select value={ordenNumero} onChange={(e) => setOrdenNumero(e.target.value)} className={selectCls}>
                   <option value="">Uso general del taller</option>
                   {activas.map((o) => (
@@ -431,7 +431,7 @@ function TabEntregar({ receptores, materiales, ahora }: { receptores: Persona[];
                 </select>
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs text-white/55">Nota</span>
+                <span className="text-xs text-white/70">Nota</span>
                 <input value={nota} onChange={(e) => setNota(e.target.value)} className={inputCls} placeholder="Turno mañana, reposición…" />
               </label>
             </div>
@@ -517,7 +517,7 @@ function TabHistorial({ receptores }: { receptores: Persona[] }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col md:flex-row gap-2">
         <div className="relative md:w-72">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Material, persona o placa" className={cn(inputCls, "pl-8")} />
         </div>
         <select value={tecnico} onChange={(e) => setTecnico(e.target.value)} className={cn(selectCls, "md:w-56")}>
@@ -528,13 +528,13 @@ function TabHistorial({ receptores }: { receptores: Persona[] }) {
             </option>
           ))}
         </select>
-        <div className="flex gap-1 p-0.5 rounded-lg bg-white/5 border border-white/10 w-fit">
+        <div className="flex gap-1 p-0.5 rounded-lg bg-white/[0.07] border border-white/10 w-fit">
           {(["HOY", "7D", "30D", "TODO"] as Rango[]).map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setRango(r)}
-              className={cn("px-3 h-8 rounded-md text-xs transition-colors", rango === r ? "bg-white/10 text-white" : "text-white/50 hover:text-white")}
+              className={cn("px-3 h-8 rounded-md text-xs transition-colors", rango === r ? "bg-white/10 text-white" : "text-white/65 hover:text-white")}
             >
               {r === "HOY" ? "Hoy" : r === "7D" ? "7 días" : r === "30D" ? "30 días" : "Todo"}
             </button>
@@ -543,12 +543,12 @@ function TabHistorial({ receptores }: { receptores: Persona[] }) {
       </div>
 
       {porPersona.length > 0 && (
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {porPersona.map((p, i) => (
             <div key={p.nombre} className="rv-fade-up" style={stagger(i, 40)}>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-white/80 truncate">{p.nombre}</span>
-                <span className="text-white/50 tabular-nums">
+                <span className="text-white/85 truncate">{p.nombre}</span>
+                <span className="text-white/65 tabular-nums">
                   {p.n} entrega(s) · {formatoSoles(p.costo)}
                 </span>
               </div>
@@ -565,7 +565,7 @@ function TabHistorial({ receptores }: { receptores: Persona[] }) {
           <div className="overflow-x-auto rv-scroll">
             <table className="w-full text-sm min-w-[760px]">
               <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wider text-white/40 bg-white/[0.03]">
+                <tr className="text-left text-[11px] uppercase tracking-wider text-white/60 bg-white/[0.05]">
                   <th className="px-4 py-2.5 font-medium">Fecha</th>
                   <th className="px-4 py-2.5 font-medium">Entregó</th>
                   <th className="px-4 py-2.5 font-medium" />
@@ -577,21 +577,21 @@ function TabHistorial({ receptores }: { receptores: Persona[] }) {
               </thead>
               <tbody>
                 {filtradas.map((e, i) => (
-                  <tr key={e.id} className="border-t border-white/[0.05] hover:bg-white/[0.02] rv-fade-in" style={stagger(i, 15, 300)}>
-                    <td className="px-4 py-2.5 text-white/55 whitespace-nowrap">{fmt(e.fecha)}</td>
-                    <td className="px-4 py-2.5 text-white/80">{e.porNombre}</td>
-                    <td className="px-1 py-2.5 text-white/25">
+                  <tr key={e.id} className="border-t border-white/[0.08] hover:bg-white/[0.04] rv-fade-in" style={stagger(i, 15, 300)}>
+                    <td className="px-4 py-2.5 text-white/70 whitespace-nowrap">{fmt(e.fecha)}</td>
+                    <td className="px-4 py-2.5 text-white/85">{e.porNombre}</td>
+                    <td className="px-1 py-2.5 text-white/40">
                       <ArrowRight size={14} />
                     </td>
                     <td className="px-4 py-2.5 text-white">{e.tecnicoNombre}</td>
-                    <td className="px-4 py-2.5 text-white/80">
+                    <td className="px-4 py-2.5 text-white/85">
                       {e.materialNombre}
-                      {e.nota && <span className="block text-[11px] text-white/35">{e.nota}</span>}
+                      {e.nota && <span className="block text-[11px] text-white/55">{e.nota}</span>}
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-white">
-                      {e.cantidad} <span className="text-white/40">{e.unidad}</span>
+                      {e.cantidad} <span className="text-white/60">{e.unidad}</span>
                     </td>
-                    <td className="px-4 py-2.5 text-white/55 whitespace-nowrap">{e.placa ? `${e.placa} · ${e.ordenNumero}` : "General"}</td>
+                    <td className="px-4 py-2.5 text-white/70 whitespace-nowrap">{e.placa ? `${e.placa} · ${e.ordenNumero}` : "General"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -679,12 +679,12 @@ function CuotaCard({
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 rv-fade-up" style={stagger(index, 50)}>
+    <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 rv-fade-up" style={stagger(index, 50)}>
       <div className="flex items-center gap-3">
         <Avatar persona={persona} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-white truncate">{persona.nombre}</p>
-          <p className="text-[11px] text-white/45">
+          <p className="text-[11px] text-white/65">
             {cuota ? `Cuota ${PERIODO_LABEL[cuota.periodo]}${cuota.actualizadoPorNombre ? ` · fijada por ${cuota.actualizadoPorNombre}` : ""}` : "Sin cuota"}
           </p>
         </div>
@@ -697,13 +697,13 @@ function CuotaCard({
 
       {editando ? (
         <div className="mt-4 flex flex-col gap-3 rv-fade-in">
-          <div className="flex gap-1 p-0.5 rounded-lg bg-white/5 border border-white/10 w-fit">
+          <div className="flex gap-1 p-0.5 rounded-lg bg-white/[0.07] border border-white/10 w-fit">
             {(["DIA", "SEMANA", "MES"] as PeriodoCuota[]).map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => setPeriodo(p)}
-                className={cn("px-3 h-7 rounded-md text-xs transition-colors", periodo === p ? "bg-white/10 text-white" : "text-white/50 hover:text-white")}
+                className={cn("px-3 h-7 rounded-md text-xs transition-colors", periodo === p ? "bg-white/10 text-white" : "text-white/65 hover:text-white")}
               >
                 {PERIODO_LABEL[p]}
               </button>
@@ -723,11 +723,11 @@ function CuotaCard({
                 inputMode="decimal"
                 aria-label={`Cuota de ${it.materialNombre}`}
               />
-              <span className="text-[11px] text-white/40 w-8">{it.unidad}</span>
+              <span className="text-[11px] text-white/60 w-8">{it.unidad}</span>
               <button
                 type="button"
                 onClick={() => setItems((prev) => prev.filter((x) => x.materialId !== it.materialId))}
-                className="p-1.5 rounded text-white/30 hover:text-rose-300"
+                className="p-1.5 rounded text-white/50 hover:text-rose-300"
                 aria-label="Quitar"
               >
                 <Trash2 size={14} />
@@ -754,8 +754,8 @@ function CuotaCard({
           {uso.map((u) => (
             <li key={u.materialId}>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-white/80 truncate">{u.materialNombre}</span>
-                <span className={cn("tabular-nums", u.restante < 0 ? "text-rose-300" : "text-white/50")}>
+                <span className="text-white/85 truncate">{u.materialNombre}</span>
+                <span className={cn("tabular-nums", u.restante < 0 ? "text-rose-300" : "text-white/65")}>
                   {u.usado} / {u.cantidad} {u.unidad}
                 </span>
               </div>
@@ -764,7 +764,7 @@ function CuotaCard({
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-white/35 mt-4">{puedeEditar ? "Fija cuánto material puede recibir esta persona por periodo." : "El dueño aún no fijó una cuota."}</p>
+        <p className="text-xs text-white/55 mt-4">{puedeEditar ? "Fija cuánto material puede recibir esta persona por periodo." : "El dueño aún no fijó una cuota."}</p>
       )}
     </div>
   );

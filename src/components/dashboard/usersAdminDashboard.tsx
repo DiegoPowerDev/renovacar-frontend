@@ -142,7 +142,7 @@ function Switch({
       onClick={() => onChange(!on)}
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 rounded-full border transition-colors duration-200 disabled:opacity-40 disabled:cursor-not-allowed",
-        on ? "bg-emerald-500 border-emerald-400" : "bg-white/10 border-white/15",
+        on ? "bg-brand-600 border-brand-400" : "bg-white/10 border-white/15",
       )}
     >
       <span
@@ -179,7 +179,7 @@ function RolesPicker({
     <div className="flex flex-col gap-3">
       {GRUPOS.map((g) => (
         <div key={g}>
-          <p className="text-[10px] uppercase tracking-wider text-white/35 mb-1.5">{g}</p>
+          <p className="text-[10px] uppercase tracking-wider text-white/55 mb-1.5">{g}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {ALL_ROLES.filter((r) => ROLE_INFO[r].grupo === g).map((r) => {
               const i = ROLE_INFO[r];
@@ -194,7 +194,7 @@ function RolesPicker({
                   onClick={() => toggle(r)}
                   className={cn(
                     "relative text-left rounded-xl border px-3 py-2 transition active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed",
-                    on ? "bg-white/[0.06]" : "border-white/10 hover:bg-white/[0.04]",
+                    on ? "bg-white/[0.06]" : "border-white/10 hover:bg-white/[0.06]",
                   )}
                   style={on ? { borderColor: `${i.hex}80` } : undefined}
                 >
@@ -212,7 +212,7 @@ function RolesPicker({
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-white/40 mt-0.5 pl-6">{i.desc}</p>
+                  <p className="text-[11px] text-white/60 mt-0.5 pl-6">{i.desc}</p>
                 </button>
               );
             })}
@@ -220,8 +220,8 @@ function RolesPicker({
         </div>
       ))}
 
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-        <p className="text-[10px] uppercase tracking-wider text-white/35 mb-2">Podrá…</p>
+      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+        <p className="text-[10px] uppercase tracking-wider text-white/55 mb-2">Podrá…</p>
         <div className="flex flex-wrap gap-1">
           {ALL_PERMISSIONS.map((p) => {
             const tiene = perms.has(p);
@@ -238,7 +238,7 @@ function RolesPicker({
                     ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
                     : pierde
                       ? "bg-rose-500/10 text-rose-300/80 border-rose-500/25 line-through"
-                      : "bg-white/5 text-white/60 border-white/10",
+                      : "bg-white/[0.07] text-white/75 border-white/10",
                 )}
               >
                 {PERMISSION_LABEL[p]}
@@ -271,7 +271,7 @@ function PasswordField({ value, onChange, placeholder }: { value: string; onChan
         <button
           type="button"
           onClick={() => setVer((v) => !v)}
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-white/40 hover:text-white"
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-white/60 hover:text-white"
           aria-label={ver ? "Ocultar" : "Mostrar"}
         >
           {ver ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -308,9 +308,9 @@ function PasswordField({ value, onChange, placeholder }: { value: string; onChan
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[11px] text-white/50">{label}</span>
+      <span className="text-[11px] text-white/65">{label}</span>
       {children}
-      {hint && <span className="text-[10px] text-white/35">{hint}</span>}
+      {hint && <span className="text-[10px] text-white/55">{hint}</span>}
     </label>
   );
 }
@@ -353,11 +353,11 @@ function CrearCuentaDialog({ onClose }: { onClose: () => void }) {
             </div>
             <div>
               <p className="text-lg font-semibold">Cuenta creada</p>
-              <p className="text-sm text-white/50">Comparte estos datos de acceso. La contraseña no se volverá a mostrar.</p>
+              <p className="text-sm text-white/65">Comparte estos datos de acceso. La contraseña no se volverá a mostrar.</p>
             </div>
-            <div className="w-full max-w-sm rounded-xl border border-white/10 bg-white/[0.04] p-4 text-left font-mono text-sm">
-              <p><span className="text-white/40">Correo:</span> {creada.email}</p>
-              <p className="mt-1"><span className="text-white/40">Clave:</span> {creada.password}</p>
+            <div className="w-full max-w-sm rounded-xl border border-white/10 bg-white/[0.06] p-4 text-left font-mono text-sm">
+              <p><span className="text-white/60">Correo:</span> {creada.email}</p>
+              <p className="mt-1"><span className="text-white/60">Clave:</span> {creada.password}</p>
             </div>
             <div className="flex gap-2">
               <button
@@ -381,7 +381,7 @@ function CrearCuentaDialog({ onClose }: { onClose: () => void }) {
               <DialogTitle className="flex items-center gap-2">
                 <UserPlus size={18} className="text-emerald-400" /> Nueva cuenta
               </DialogTitle>
-              <DialogDescription className="text-white/50">
+              <DialogDescription className="text-white/65">
                 La persona podrá ingresar de inmediato con su correo y esta contraseña.
               </DialogDescription>
             </DialogHeader>
@@ -398,7 +398,7 @@ function CrearCuentaDialog({ onClose }: { onClose: () => void }) {
                 <PasswordField value={password} onChange={setPassword} />
               </Field>
               <div>
-                <p className="text-[11px] text-white/50 mb-2">Roles</p>
+                <p className="text-[11px] text-white/65 mb-2">Roles</p>
                 <RolesPicker value={roles} onChange={setRoles} />
               </div>
               {error && <p className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2 rv-pop">{error}</p>}
@@ -456,12 +456,12 @@ function EditarCuentaPanel({ cuenta, esYo, onClose }: { cuenta: CuentaAdmin; esY
             {cuenta.nombre || "Sin nombre"}
             {esYo && <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">Tú</span>}
           </p>
-          <p className="text-xs text-white/50 truncate">{cuenta.email}</p>
-          <p className="text-[10px] text-white/35 mt-0.5">
+          <p className="text-xs text-white/65 truncate">{cuenta.email}</p>
+          <p className="text-[10px] text-white/55 mt-0.5">
             Último acceso {hace(cuenta.ultimoAcceso)} · creada {cuenta.creadoEn ? format(cuenta.creadoEn, "dd/MM/yyyy") : "—"}
           </p>
         </div>
-        <button type="button" onClick={onClose} className="p-2 rounded-lg text-white/60 hover:bg-white/10 hover:text-white" aria-label="Cerrar">
+        <button type="button" onClick={onClose} className="p-2 rounded-lg text-white/75 hover:bg-white/10 hover:text-white" aria-label="Cerrar">
           <X size={18} />
         </button>
       </header>
@@ -474,10 +474,10 @@ function EditarCuentaPanel({ cuenta, esYo, onClose }: { cuenta: CuentaAdmin; esY
         )}
 
         {/* Estado */}
-        <section className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 rv-fade-up">
+        <section className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.05] p-4 rv-fade-up">
           <div>
             <p className="text-sm text-white font-medium">{cuenta.activo ? "Cuenta activa" : "Cuenta desactivada"}</p>
-            <p className="text-[11px] text-white/40">
+            <p className="text-[11px] text-white/60">
               {cuenta.activo ? "Puede iniciar sesión." : "No puede iniciar sesión; sus sesiones se cerraron."}
             </p>
           </div>
@@ -493,7 +493,7 @@ function EditarCuentaPanel({ cuenta, esYo, onClose }: { cuenta: CuentaAdmin; esY
 
         {/* Datos */}
         <section className="flex flex-col gap-3 rv-fade-up" style={stagger(1, 60)}>
-          <p className="text-xs uppercase tracking-wider text-white/40">Datos</p>
+          <p className="text-xs uppercase tracking-wider text-white/60">Datos</p>
           <Field label="Nombre">
             <input className={inputCls} value={nombre} onChange={(e) => setNombre(e.target.value)} />
           </Field>
@@ -525,9 +525,9 @@ function EditarCuentaPanel({ cuenta, esYo, onClose }: { cuenta: CuentaAdmin; esY
         {/* Roles */}
         <section className="flex flex-col gap-3 rv-fade-up" style={stagger(2, 60)}>
           <div className="flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wider text-white/40">Roles y permisos</p>
+            <p className="text-xs uppercase tracking-wider text-white/60">Roles y permisos</p>
             {rolesCambiados && (
-              <button type="button" className="text-[11px] text-white/50 hover:text-white" onClick={() => setRoles(cuenta.roles)}>
+              <button type="button" className="text-[11px] text-white/65 hover:text-white" onClick={() => setRoles(cuenta.roles)}>
                 Deshacer cambios
               </button>
             )}
@@ -553,10 +553,10 @@ function EditarCuentaPanel({ cuenta, esYo, onClose }: { cuenta: CuentaAdmin; esY
 
         {/* Contraseña */}
         <section className="flex flex-col gap-3 rv-fade-up" style={stagger(3, 60)}>
-          <p className="text-xs uppercase tracking-wider text-white/40">Restablecer contraseña</p>
+          <p className="text-xs uppercase tracking-wider text-white/60">Restablecer contraseña</p>
           <PasswordField value={password} onChange={setPassword} placeholder="Nueva contraseña" />
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[10px] text-white/35">Cierra las sesiones abiertas de esa cuenta.</p>
+            <p className="text-[10px] text-white/55">Cierra las sesiones abiertas de esa cuenta.</p>
             <button
               type="button"
               className={btnGhost}
@@ -583,7 +583,7 @@ function EditarCuentaPanel({ cuenta, esYo, onClose }: { cuenta: CuentaAdmin; esY
             <p className="text-sm text-rose-200 font-medium flex items-center gap-2">
               <TriangleAlert size={15} /> Eliminar cuenta
             </p>
-            <p className="text-[11px] text-white/50">
+            <p className="text-[11px] text-white/65">
               Borra el acceso y el perfil de forma permanente. Si solo quieres bloquear el ingreso, mejor desactívala.
             </p>
             <input
@@ -628,11 +628,11 @@ function MatrizPermisos() {
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-white/10">
-            <th className="sticky left-0 bg-zinc-950 text-left font-medium text-white/50 px-4 py-3 min-w-44">Rol</th>
+            <th className="sticky left-0 bg-zinc-950 text-left font-medium text-white/65 px-4 py-3 min-w-44">Rol</th>
             {ALL_PERMISSIONS.map((p) => (
               <th
                 key={p}
-                className={cn("px-1 py-3 font-normal text-white/45 transition-colors", hover === p && "text-white bg-white/[0.04]")}
+                className={cn("px-1 py-3 font-normal text-white/65 transition-colors", hover === p && "text-white bg-white/[0.06]")}
               >
                 <span className="block w-6 mx-auto whitespace-nowrap [writing-mode:vertical-rl] rotate-180 text-left">
                   {PERMISSION_LABEL[p]}
@@ -646,17 +646,17 @@ function MatrizPermisos() {
             const set = new Set(ROLE_PERMS[r]);
             const info = ROLE_INFO[r];
             return (
-              <tr key={r} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03] rv-fade-up" style={stagger(i, 30)}>
+              <tr key={r} className="border-b border-white/[0.08] last:border-0 hover:bg-white/[0.05] rv-fade-up" style={stagger(i, 30)}>
                 <td className="sticky left-0 bg-zinc-950 px-4 py-2.5">
                   <RolBadge rol={r} />
-                  <p className="text-[10px] text-white/35 mt-1">{info.desc}</p>
+                  <p className="text-[10px] text-white/55 mt-1">{info.desc}</p>
                 </td>
                 {ALL_PERMISSIONS.map((p) => (
                   <td
                     key={p}
                     onMouseEnter={() => setHover(p)}
                     onMouseLeave={() => setHover(null)}
-                    className={cn("text-center px-1 transition-colors", hover === p && "bg-white/[0.04]")}
+                    className={cn("text-center px-1 transition-colors", hover === p && "bg-white/[0.06]")}
                   >
                     {set.has(p) ? (
                       <span className="inline-block size-2.5 rounded-full" style={{ backgroundColor: info.hex }} />
@@ -715,13 +715,13 @@ function Historial() {
                   {antes.map((r) => (
                     <RolBadge key={`a-${r}`} rol={r} className={cn(!despues.includes(r) && "line-through opacity-60")} />
                   ))}
-                  <span className="text-white/30 text-xs mx-1">→</span>
+                  <span className="text-white/50 text-xs mx-1">→</span>
                   {despues.map((r) => (
                     <RolBadge key={`d-${r}`} rol={r} />
                   ))}
                 </div>
               )}
-              <p className="text-[10px] text-white/35 mt-1" title={a.fecha ? format(a.fecha, "dd/MM/yyyy HH:mm") : ""}>
+              <p className="text-[10px] text-white/55 mt-1" title={a.fecha ? format(a.fecha, "dd/MM/yyyy HH:mm") : ""}>
                 {hace(a.fecha)}
               </p>
             </div>
@@ -788,7 +788,7 @@ export default function UsersAdminDashboard() {
           <h1 className="text-xl font-semibold text-white flex items-center gap-2">
             <ShieldUser size={22} className="text-rose-400" /> Superadmin
           </h1>
-          <p className="text-sm text-white/50">Cuentas, roles y accesos del sistema</p>
+          <p className="text-sm text-white/65">Cuentas, roles y accesos del sistema</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -842,7 +842,7 @@ export default function UsersAdminDashboard() {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={cn("relative inline-flex items-center gap-2 px-4 h-10 text-sm transition-colors", tab === t.id ? "text-white" : "text-white/50 hover:text-white/80")}
+            className={cn("relative inline-flex items-center gap-2 px-4 h-10 text-sm transition-colors", tab === t.id ? "text-white" : "text-white/65 hover:text-white/85")}
           >
             <t.icon size={15} /> {t.label}
             {tab === t.id && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-rose-400 rv-grow-x" />}
@@ -854,7 +854,7 @@ export default function UsersAdminDashboard() {
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
               <input className={cn(inputCls, "pl-8 w-64")} placeholder="Nombre o correo" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             <select className={cn(selectCls, "w-48")} value={rolFiltro} onChange={(e) => setRolFiltro(e.target.value as AppRole | "TODOS")}>
@@ -865,13 +865,13 @@ export default function UsersAdminDashboard() {
                 </option>
               ))}
             </select>
-            <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5">
+            <div className="flex rounded-lg border border-white/10 bg-white/[0.07] p-0.5">
               {(["TODOS", "ACTIVOS", "INACTIVOS"] as const).map((e) => (
                 <button
                   key={e}
                   type="button"
                   onClick={() => setEstado(e)}
-                  className={cn("px-3 h-8 rounded-md text-xs transition-colors", estado === e ? "bg-white text-black font-medium" : "text-white/60 hover:text-white")}
+                  className={cn("px-3 h-8 rounded-md text-xs transition-colors", estado === e ? "bg-white text-black font-medium" : "text-white/75 hover:text-white")}
                 >
                   {e === "TODOS" ? "Todas" : e === "ACTIVOS" ? "Activas" : "Desactivadas"}
                 </button>
@@ -886,7 +886,7 @@ export default function UsersAdminDashboard() {
           {loading && users.length === 0 ? (
             <div className="flex flex-col gap-2">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-16 rounded-2xl bg-white/[0.04] rv-breathe" />
+                <div key={i} className="h-16 rounded-2xl bg-white/[0.06] rv-breathe" />
               ))}
             </div>
           ) : lista.length === 0 ? (
@@ -899,7 +899,7 @@ export default function UsersAdminDashboard() {
                   <div
                     key={u.uid}
                     className={cn(
-                      "flex flex-col md:flex-row md:items-center gap-3 px-4 py-3 border-b border-white/5 last:border-0 bg-white/[0.02] hover:bg-white/[0.05] transition-colors rv-fade-up",
+                      "flex flex-col md:flex-row md:items-center gap-3 px-4 py-3 border-b border-white/[0.08] last:border-0 bg-white/[0.04] hover:bg-white/[0.05] transition-colors rv-fade-up",
                       !u.activo && "opacity-70",
                     )}
                     style={stagger(i, 30)}
@@ -916,7 +916,7 @@ export default function UsersAdminDashboard() {
                             </span>
                           )}
                         </p>
-                        <p className="text-xs text-white/45 truncate">{u.email}</p>
+                        <p className="text-xs text-white/65 truncate">{u.email}</p>
                       </div>
                     </button>
 
@@ -926,8 +926,8 @@ export default function UsersAdminDashboard() {
                       ))}
                     </div>
 
-                    <div className="md:w-32 text-[11px] text-white/45" title={u.ultimoAcceso ? format(u.ultimoAcceso, "dd/MM/yyyy HH:mm") : ""}>
-                      <span className="md:hidden text-white/30">Último acceso: </span>
+                    <div className="md:w-32 text-[11px] text-white/65" title={u.ultimoAcceso ? format(u.ultimoAcceso, "dd/MM/yyyy HH:mm") : ""}>
+                      <span className="md:hidden text-white/50">Último acceso: </span>
                       {hace(u.ultimoAcceso)}
                     </div>
 

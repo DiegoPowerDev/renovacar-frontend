@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AREAS, AREA_LABEL, PASOS, pasosDeOrden, type Area } from "@/lib/flujo";
-import { PIEZAS, PIEZA_IDS, type PiezaId, type PiezaTrabajo } from "@/lib/piezas";
+import { PIEZAS, PIEZA_IDS, TRABAJOS_PIEZA, type PiezaId, type PiezaTrabajo } from "@/lib/piezas";
 import { PASO_ICON } from "@/components/flujo/pasoMeta";
 import DiagramaAuto, { colorPieza } from "@/components/registro/DiagramaAuto";
 import { AreaChip, PlacaBadge, btnGhost, btnPrimary, inputCls, selectCls, stagger } from "@/components/kit";
@@ -160,8 +160,8 @@ function Asistente() {
 
   /** trabajo por defecto de una pieza según las etapas elegidas */
   const trabajoPorDefecto = (): Area[] => {
-    const carroceria = areas.filter((a) => a !== "MECANICA");
-    return carroceria.length ? carroceria : ["PLANCHADO", "PINTURA"];
+    const carroceria = areas.filter((a) => TRABAJOS_PIEZA.includes(a));
+    return carroceria.length ? carroceria : TRABAJOS_PIEZA;
   };
 
   const togglePieza = (id: PiezaId) =>
@@ -175,7 +175,7 @@ function Asistente() {
   const toggleTrabajo = (id: PiezaId, a: Area) =>
     setPiezas((prev) => {
       const actual = prev[id] || [];
-      const nuevo = actual.includes(a) ? actual.filter((x) => x !== a) : AREAS.filter((x) => x === a || actual.includes(x));
+      const nuevo = actual.includes(a) ? actual.filter((x) => x !== a) : TRABAJOS_PIEZA.filter((x) => x === a || actual.includes(x));
       const next = { ...prev };
       if (nuevo.length) next[id] = nuevo;
       else delete next[id];
@@ -271,7 +271,7 @@ function Asistente() {
         className="relative z-10 w-full sm:max-w-4xl h-[94dvh] sm:h-[min(92dvh,780px)] flex flex-col rounded-t-2xl sm:rounded-2xl border border-white/10 bg-zinc-950 shadow-2xl rv-pop overflow-hidden"
       >
         {/* ===== Cabecera ===== */}
-        <div className="relative shrink-0 px-5 pt-4 pb-3 border-b border-white/[0.06]">
+        <div className="relative shrink-0 px-5 pt-4 pb-3 border-b border-white/[0.09]">
           <div
             aria-hidden
             className="absolute inset-0 opacity-70 pointer-events-none"
@@ -284,7 +284,7 @@ function Asistente() {
               </div>
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-white">Registrar vehículo</h2>
-                <p className="text-xs text-white/45 truncate">
+                <p className="text-xs text-white/65 truncate">
                   {resultado ? "Ingreso registrado" : "Etapas, piezas a trabajar y material asignado"}
                 </p>
               </div>
@@ -293,7 +293,7 @@ function Asistente() {
               type="button"
               onClick={cerrar}
               disabled={enviando}
-              className="p-2 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+              className="p-2 rounded-lg text-white/65 hover:text-white hover:bg-white/10 transition-colors"
               aria-label="Cerrar"
             >
               <X size={18} />
@@ -306,7 +306,7 @@ function Asistente() {
               <div aria-hidden className="absolute left-[10%] right-[10%] top-4 h-0.5 bg-white/10 rounded-full" />
               <div
                 aria-hidden
-                className="absolute left-[10%] top-4 h-0.5 bg-emerald-400 rounded-full origin-left transition-transform duration-500 ease-out"
+                className="absolute left-[10%] top-4 h-0.5 bg-brand-400 rounded-full origin-left transition-transform duration-500 ease-out"
                 style={{ width: "80%", transform: `scaleX(${paso / (PASOS_WIZARD.length - 1)})` }}
               />
               {PASOS_WIZARD.map((p, i) => {
@@ -320,16 +320,16 @@ function Asistente() {
                       onClick={() => irA(i)}
                       className={cn(
                         "relative size-8 rounded-full flex items-center justify-center border transition-all duration-300",
-                        hecho && "bg-emerald-500 border-emerald-400 text-black",
+                        hecho && "bg-brand-600 border-brand-400 text-white",
                         actual && "bg-zinc-950 border-emerald-400 text-emerald-300 scale-110",
-                        !hecho && !actual && "bg-zinc-900 border-white/15 text-white/40 hover:text-white/70",
+                        !hecho && !actual && "bg-zinc-900 border-white/15 text-white/60 hover:text-white/80",
                       )}
                       aria-current={actual ? "step" : undefined}
                     >
                       {actual && <span className="absolute inset-0 rounded-full border border-emerald-400 rv-ping" />}
                       {hecho ? <Check size={14} strokeWidth={3} /> : <Icon size={14} />}
                     </button>
-                    <span className={cn("text-[11px] transition-colors", actual ? "text-white" : "text-white/40")}>{p.label}</span>
+                    <span className={cn("text-[11px] transition-colors", actual ? "text-white" : "text-white/60")}>{p.label}</span>
                   </li>
                 );
               })}
@@ -438,7 +438,7 @@ function Asistente() {
         </div>
 
         {/* ===== Pie ===== */}
-        <div className="shrink-0 px-5 py-3 border-t border-white/[0.06] flex items-center gap-3">
+        <div className="shrink-0 px-5 py-3 border-t border-white/[0.09] flex items-center gap-3">
           {error && (
             <p className="flex-1 min-w-0 flex items-center gap-2 text-xs text-rose-300 rv-fade-in" role="alert">
               <CircleAlert size={14} className="shrink-0" />
@@ -488,7 +488,7 @@ type Setter<T> = (v: T) => void;
 function Campo({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={cn("flex flex-col gap-1.5", className)}>
-      <span className="text-xs text-white/55">{label}</span>
+      <span className="text-xs text-white/70">{label}</span>
       {children}
     </label>
   );
@@ -571,12 +571,12 @@ function PasoVehiculo(p: {
                 <p className="text-sm text-white font-medium truncate">
                   {p.existente.marca} {p.existente.modelo} {p.existente.anio ?? ""}
                 </p>
-                <p className="text-xs text-white/50 truncate flex items-center gap-1">
+                <p className="text-xs text-white/65 truncate flex items-center gap-1">
                   <UserRound size={12} /> {p.existente.clienteNombre || "Sin cliente"}
                 </p>
               </div>
             </div>
-            <p className="text-[11px] text-white/45 mt-3">Se abrirá una nueva orden para este vehículo.</p>
+            <p className="text-[11px] text-white/65 mt-3">Se abrirá una nueva orden para este vehículo.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
@@ -612,7 +612,7 @@ function PasoVehiculo(p: {
             />
           </Campo>
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-white/55" id="rv-combustible">Combustible</span>
+            <span className="text-xs text-white/70" id="rv-combustible">Combustible</span>
             <div className="flex gap-1" role="group" aria-labelledby="rv-combustible">
               {COMBUSTIBLE.map((c) => (
                 <button
@@ -624,7 +624,7 @@ function PasoVehiculo(p: {
                     "flex-1 h-9 rounded-md text-[10px] border transition-colors",
                     p.combustible === c
                       ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-200"
-                      : "bg-white/5 border-white/10 text-white/50 hover:text-white",
+                      : "bg-white/[0.07] border-white/10 text-white/65 hover:text-white",
                   )}
                 >
                   {c}
@@ -639,7 +639,7 @@ function PasoVehiculo(p: {
       <div className={cn("flex flex-col gap-3", p.existente && "opacity-40 pointer-events-none")}>
         <div className="flex items-center justify-between">
           <p className="text-sm text-white font-medium">Cliente</p>
-          <div className="flex p-0.5 rounded-lg bg-white/5 border border-white/10 text-xs">
+          <div className="flex p-0.5 rounded-lg bg-white/[0.07] border border-white/10 text-xs">
             {(["existente", "nuevo"] as const).map((m) => (
               <button
                 key={m}
@@ -647,7 +647,7 @@ function PasoVehiculo(p: {
                 onClick={() => p.setClienteModo(m)}
                 className={cn(
                   "px-3 h-7 rounded-md transition-colors",
-                  p.clienteModo === m ? "bg-white/10 text-white" : "text-white/50 hover:text-white",
+                  p.clienteModo === m ? "bg-white/10 text-white" : "text-white/65 hover:text-white",
                 )}
               >
                 {m === "existente" ? "Existente" : "Nuevo"}
@@ -659,7 +659,7 @@ function PasoVehiculo(p: {
         {p.clienteModo === "existente" ? (
           <>
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
               <input
                 value={p.buscaCliente}
                 onChange={(e) => p.setBuscaCliente(e.target.value)}
@@ -677,22 +677,22 @@ function PasoVehiculo(p: {
                     "flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors rv-fade-up",
                     p.clienteId === c.id
                       ? "border-emerald-500/50 bg-emerald-500/10"
-                      : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]",
+                      : "border-white/10 bg-white/[0.05] hover:bg-white/[0.06]",
                   )}
                   style={stagger(i, 30)}
                 >
-                  <div className="size-8 rounded-full bg-white/10 flex items-center justify-center text-xs text-white/70 shrink-0">
+                  <div className="size-8 rounded-full bg-white/10 flex items-center justify-center text-xs text-white/80 shrink-0">
                     {c.nombre.slice(0, 1).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-white truncate">{c.nombre}</p>
-                    <p className="text-[11px] text-white/40 truncate">{[c.dniRuc, c.telefono].filter(Boolean).join(" · ") || "Sin datos"}</p>
+                    <p className="text-[11px] text-white/60 truncate">{[c.dniRuc, c.telefono].filter(Boolean).join(" · ") || "Sin datos"}</p>
                   </div>
                   {p.clienteId === c.id && <CheckCircle2 size={16} className="text-emerald-400 rv-pop" />}
                 </button>
               ))}
               {!filtrados.length && (
-                <button type="button" onClick={() => p.setClienteModo("nuevo")} className="text-xs text-emerald-300 hover:underline py-3">
+                <button type="button" onClick={() => p.setClienteModo("nuevo")} className="text-xs text-brand-300 hover:underline py-3">
                   No hay coincidencias · Registrar cliente nuevo
                 </button>
               )}
@@ -723,8 +723,12 @@ function PasoVehiculo(p: {
 // =====================================================================
 const AREA_DESC: Record<Area, string> = {
   MECANICA: "Motor, frenos, suspensión, diagnóstico",
+  DESARMADO: "Retiro de piezas, molduras y accesorios",
   PLANCHADO: "Abolladuras, enderezado y resanes",
-  PINTURA: "Preparación, pintura y pulido",
+  PREPARADO: "Masillado, lijado y fondeado",
+  PINTURA: "Aplicación de color y barniz",
+  ARMADO: "Montaje de piezas, luces y sensores",
+  PULIDO: "Pulido, limpieza y acabado",
 };
 
 function PasoEtapas(p: {
@@ -740,9 +744,9 @@ function PasoEtapas(p: {
     <div className="flex flex-col gap-6">
       <div>
         <p className="text-sm text-white font-medium">¿Por qué etapas del taller pasará?</p>
-        <p className="text-xs text-white/45 mt-0.5">Puedes elegir una, dos o las tres. Pintura siempre va después de planchado.</p>
+        <p className="text-xs text-white/65 mt-0.5">Elige las que necesite este trabajo. Se trabajan en este orden, una después de otra.</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
         {AREAS.map((a, i) => {
           const on = p.areas.includes(a);
           const cfg = PASOS[a];
@@ -780,15 +784,15 @@ function PasoEtapas(p: {
                 </span>
               </div>
               <p className="relative text-sm font-semibold text-white mt-3">{AREA_LABEL[a]}</p>
-              <p className="relative text-[11px] text-white/50 mt-0.5">{AREA_DESC[a]}</p>
+              <p className="relative text-[11px] text-white/65 mt-0.5">{AREA_DESC[a]}</p>
             </button>
           );
         })}
       </div>
 
       {/* recorrido resultante */}
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-        <p className="text-[11px] uppercase tracking-wider text-white/35 mb-3">Recorrido del vehículo</p>
+      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+        <p className="text-[11px] uppercase tracking-wider text-white/55 mb-3">Recorrido del vehículo</p>
         <div className="flex items-center gap-1 overflow-x-auto rv-scroll pb-1">
           {recorrido.map((id, i) => {
             const cfg = PASOS[id];
@@ -799,7 +803,7 @@ function PasoEtapas(p: {
                   <div className="size-8 rounded-full flex items-center justify-center border" style={{ borderColor: `${cfg.hex}66`, color: cfg.hex, backgroundColor: `${cfg.hex}14` }}>
                     <Icon size={14} />
                   </div>
-                  <span className="text-[10px] text-white/60 text-center leading-tight">{cfg.label}</span>
+                  <span className="text-[10px] text-white/75 text-center leading-tight">{cfg.label}</span>
                 </div>
                 {i < recorrido.length - 1 && <div className="w-4 h-px bg-white/20 mb-4" />}
               </div>
@@ -841,17 +845,17 @@ function PasoPiezas(p: {
   return (
     <div className="grid gap-6 md:grid-cols-[260px_1fr]">
       <div className="flex flex-col items-center">
-        <p className="text-[11px] uppercase tracking-wider text-white/35 mb-2">Frente</p>
+        <p className="text-[11px] uppercase tracking-wider text-white/55 mb-2">Frente</p>
         <DiagramaAuto
           seleccion={p.piezas}
           onToggle={p.togglePieza}
           activa={p.piezaHover}
           className="max-w-[190px] md:max-w-[240px]"
         />
-        <p className="text-[11px] uppercase tracking-wider text-white/35 mt-2">Posterior</p>
+        <p className="text-[11px] uppercase tracking-wider text-white/55 mt-2">Posterior</p>
         <div className="flex gap-3 mt-3">
-          {(["PLANCHADO", "PINTURA", "MECANICA"] as Area[]).map((a) => (
-            <span key={a} className="flex items-center gap-1.5 text-[10px] text-white/50">
+          {TRABAJOS_PIEZA.map((a) => (
+            <span key={a} className="flex items-center gap-1.5 text-[10px] text-white/65">
               <span className="size-2 rounded-full" style={{ backgroundColor: PASOS[a].hex }} /> {AREA_LABEL[a]}
             </span>
           ))}
@@ -861,7 +865,7 @@ function PasoPiezas(p: {
       <div className="flex flex-col gap-3 min-w-0">
         <div>
           <p className="text-sm text-white font-medium">Piezas a trabajar</p>
-          <p className="text-xs text-white/45 mt-0.5">Toca las piezas en el diagrama. Luego indica qué trabajo lleva cada una.</p>
+          <p className="text-xs text-white/65 mt-0.5">Toca las piezas en el diagrama. Luego indica qué trabajo lleva cada una.</p>
         </div>
 
         {p.areasFaltantes.length > 0 && (
@@ -879,8 +883,8 @@ function PasoPiezas(p: {
 
         {p.piezasLista.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/15 py-10 text-center">
-            <p className="text-sm text-white/50">Ninguna pieza seleccionada</p>
-            <p className="text-xs text-white/35 mt-1">Este paso es opcional (por ejemplo, solo mecánica).</p>
+            <p className="text-sm text-white/65">Ninguna pieza seleccionada</p>
+            <p className="text-xs text-white/55 mt-1">Este paso es opcional.</p>
           </div>
         ) : (
           <ul className="flex flex-col gap-2">
@@ -889,13 +893,13 @@ function PasoPiezas(p: {
                 key={pz.id}
                 onMouseEnter={() => p.setPiezaHover(pz.id)}
                 onMouseLeave={() => p.setPiezaHover(null)}
-                className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 rv-fade-up"
+                className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 rv-fade-up"
                 style={stagger(i, 30)}
               >
                 <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: colorPieza(pz.trabajos) ?? "#fff" }} />
                 <span className="text-sm text-white flex-1 min-w-0 truncate">{pz.nombre}</span>
                 <div className="flex gap-1">
-                  {AREAS.map((a) => {
+                  {TRABAJOS_PIEZA.map((a) => {
                     const on = pz.trabajos.includes(a);
                     return (
                       <button
@@ -917,7 +921,7 @@ function PasoPiezas(p: {
                 <button
                   type="button"
                   onClick={() => p.togglePieza(pz.id)}
-                  className="p-1 rounded text-white/30 hover:text-rose-300"
+                  className="p-1 rounded text-white/50 hover:text-rose-300"
                   aria-label={`Quitar ${pz.nombre}`}
                 >
                   <X size={14} />
@@ -976,13 +980,13 @@ function PasoMateriales(p: {
     <div className="flex flex-col gap-4">
       <div>
         <p className="text-sm text-white font-medium">Material asignado al vehículo</p>
-        <p className="text-xs text-white/45 mt-0.5">
+        <p className="text-xs text-white/65 mt-0.5">
           Se descuenta del almacén al registrar. {p.puedeAsignar ? "Opcional: indica qué técnico lo recibe." : ""}
         </p>
       </div>
 
       <div className="relative">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
         <input
           value={p.buscaMat}
           onChange={(e) => p.setBuscaMat(e.target.value)}
@@ -996,7 +1000,7 @@ function PasoMateriales(p: {
                 key={m.id}
                 type="button"
                 onClick={() => p.agregar(m)}
-                className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-white/5"
+                className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-white/[0.07]"
               >
                 <Plus size={14} className="text-emerald-400" />
                 <span className="text-sm text-white flex-1 truncate">{m.nombre}</span>
@@ -1009,13 +1013,13 @@ function PasoMateriales(p: {
 
       {sugeridos.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-white/35 mr-1">Sugeridos:</span>
+          <span className="text-[11px] text-white/55 mr-1">Sugeridos:</span>
           {sugeridos.map((m, i) => (
             <button
               key={m.id}
               type="button"
               onClick={() => p.agregar(m)}
-              className="inline-flex items-center gap-1 text-[11px] px-2 h-6 rounded-full border border-white/10 bg-white/5 text-white/70 hover:text-white hover:border-emerald-500/40 transition-colors rv-pop"
+              className="inline-flex items-center gap-1 text-[11px] px-2 h-6 rounded-full border border-white/10 bg-white/[0.07] text-white/80 hover:text-white hover:border-brand-400/50 transition-colors rv-pop"
               style={stagger(i, 30)}
             >
               <Plus size={11} /> {m.nombre}
@@ -1026,9 +1030,9 @@ function PasoMateriales(p: {
 
       {p.lineas.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/15 py-10 text-center">
-          <Boxes className="mx-auto text-white/25" size={28} />
-          <p className="text-sm text-white/50 mt-2">Sin materiales asignados</p>
-          <p className="text-xs text-white/35 mt-1">Este paso es opcional: el consumo por receta se descuenta solo durante el trabajo.</p>
+          <Boxes className="mx-auto text-white/40" size={28} />
+          <p className="text-sm text-white/65 mt-2">Sin materiales asignados</p>
+          <p className="text-xs text-white/55 mt-1">Este paso es opcional: el consumo por receta se descuenta solo durante el trabajo.</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -1040,12 +1044,12 @@ function PasoMateriales(p: {
             return (
               <li
                 key={l.key}
-                className="grid grid-cols-[1fr_auto_auto] sm:grid-cols-[1fr_110px_180px_auto] items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 rv-fade-up"
+                className="grid grid-cols-[1fr_auto_auto] sm:grid-cols-[1fr_110px_180px_auto] items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 rv-fade-up"
                 style={stagger(i, 30)}
               >
                 <div className="min-w-0">
                   <p className="text-sm text-white truncate">{m.nombre}</p>
-                  <p className={cn("text-[11px]", queda < 0 ? "text-rose-300" : queda <= m.stockMinimo ? "text-amber-300" : "text-white/40")}>
+                  <p className={cn("text-[11px]", queda < 0 ? "text-rose-300" : queda <= m.stockMinimo ? "text-amber-300" : "text-white/60")}>
                     Stock {m.stock} → {queda} {m.unidad}
                     {queda < 0 && " · insuficiente"}
                   </p>
@@ -1058,7 +1062,7 @@ function PasoMateriales(p: {
                     inputMode="decimal"
                     aria-label={`Cantidad de ${m.nombre}`}
                   />
-                  <span className="text-[11px] text-white/40 w-8">{m.unidad}</span>
+                  <span className="text-[11px] text-white/60 w-8">{m.unidad}</span>
                 </div>
                 {p.puedeAsignar ? (
                   <select
@@ -1077,13 +1081,13 @@ function PasoMateriales(p: {
                 ) : (
                   <span className="hidden sm:block" />
                 )}
-                <button type="button" onClick={() => p.quitar(l.key)} className="p-1.5 rounded text-white/30 hover:text-rose-300" aria-label="Quitar">
+                <button type="button" onClick={() => p.quitar(l.key)} className="p-1.5 rounded text-white/50 hover:text-rose-300" aria-label="Quitar">
                   <Trash2 size={14} />
                 </button>
               </li>
             );
           })}
-          <li className="flex justify-end text-xs text-white/50 pt-1">
+          <li className="flex justify-end text-xs text-white/65 pt-1">
             Costo estimado del material: <span className="text-white ml-1 font-medium">S/ {costo.toFixed(2)}</span>
           </li>
         </ul>
@@ -1133,15 +1137,15 @@ function PasoResumen(p: {
               <p className="text-sm text-white truncate">
                 {p.vehiculo} {p.nuevo && <span className="text-[10px] text-emerald-300 ml-1">nuevo</span>}
               </p>
-              <p className="text-xs text-white/50 truncate">{p.cliente}</p>
+              <p className="text-xs text-white/65 truncate">{p.cliente}</p>
             </div>
           </div>
-          <p className="text-[11px] text-white/40 mt-2">
+          <p className="text-[11px] text-white/60 mt-2">
             {[p.km && `${Number(p.km).toLocaleString("es-PE")} km`, p.combustible && `Combustible ${p.combustible}`, p.fechaPrometida && `Entrega prometida ${p.fechaPrometida}`]
               .filter(Boolean)
               .join(" · ") || "Sin datos de ingreso"}
           </p>
-          {p.observaciones && <p className="text-xs text-white/60 mt-1">“{p.observaciones}”</p>}
+          {p.observaciones && <p className="text-xs text-white/75 mt-1">“{p.observaciones}”</p>}
         </Bloque>
 
         <Bloque titulo="Etapas" onEditar={() => p.irA(1)} i={1}>
@@ -1156,26 +1160,26 @@ function PasoResumen(p: {
           {p.piezas.length ? (
             <div className="flex flex-wrap gap-1.5">
               {p.piezas.map((pz) => (
-                <span key={pz.id} className="text-[11px] px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-white/75">
+                <span key={pz.id} className="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.07] border border-white/10 text-white/85">
                   {pz.nombre} · {pz.trabajos.map((t) => AREA_LABEL[t]).join(" + ")}
                 </span>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-white/40">Sin piezas de carrocería</p>
+            <p className="text-xs text-white/60">Sin piezas de carrocería</p>
           )}
         </Bloque>
 
         <Bloque titulo={`Materiales (${p.lineas.length})`} onEditar={() => p.irA(3)} i={3}>
           {p.lineas.length ? (
-            <ul className="text-xs text-white/75 flex flex-col gap-1">
+            <ul className="text-xs text-white/85 flex flex-col gap-1">
               {p.lineas.map((l) => {
                 const m = p.materiales.find((x) => x.id === l.materialId);
                 const t = p.receptores.find((x) => x.uid === l.tecnicoUid);
                 return (
                   <li key={l.key} className="flex justify-between gap-2">
                     <span className="truncate">{m?.nombre}</span>
-                    <span className="text-white/50 shrink-0">
+                    <span className="text-white/65 shrink-0">
                       {l.cantidad} {m?.unidad}
                       {t ? ` → ${t.nombre}` : ""}
                     </span>
@@ -1184,11 +1188,11 @@ function PasoResumen(p: {
               })}
             </ul>
           ) : (
-            <p className="text-xs text-white/40">Sin material asignado</p>
+            <p className="text-xs text-white/60">Sin material asignado</p>
           )}
         </Bloque>
       </div>
-      <div className="hidden md:flex flex-col items-center rounded-xl border border-white/10 bg-white/[0.02] p-3">
+      <div className="hidden md:flex flex-col items-center rounded-xl border border-white/10 bg-white/[0.04] p-3">
         <DiagramaAuto seleccion={seleccion} className="max-w-[170px]" />
       </div>
     </div>
@@ -1197,10 +1201,10 @@ function PasoResumen(p: {
 
 function Bloque({ titulo, onEditar, children, i }: { titulo: string; onEditar: () => void; children: React.ReactNode; i: number }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 rv-fade-up" style={stagger(i, 60)}>
+    <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3 rv-fade-up" style={stagger(i, 60)}>
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[11px] uppercase tracking-wider text-white/40">{titulo}</p>
-        <button type="button" onClick={onEditar} className="text-[11px] text-emerald-300 hover:underline">
+        <p className="text-[11px] uppercase tracking-wider text-white/60">{titulo}</p>
+        <button type="button" onClick={onEditar} className="text-[11px] text-brand-300 hover:underline">
           Editar
         </button>
       </div>
@@ -1225,7 +1229,7 @@ function Exito({ resultado }: { resultado: { orden: OrdenTrabajo; avisos: string
       <h3 className="text-xl font-semibold text-white mt-6 rv-fade-up" style={stagger(2, 80)}>
         Vehículo registrado
       </h3>
-      <p className="text-sm text-white/55 mt-1 rv-fade-up" style={stagger(3, 80)}>
+      <p className="text-sm text-white/70 mt-1 rv-fade-up" style={stagger(3, 80)}>
         Se creó la orden <span className="text-white font-mono">{orden.numero}</span> para{" "}
         <span className="text-white font-mono">{orden.placa}</span>
       </p>
@@ -1234,7 +1238,7 @@ function Exito({ resultado }: { resultado: { orden: OrdenTrabajo; avisos: string
           <AreaChip key={a} area={a} />
         ))}
       </div>
-      <p className="text-xs text-white/40 mt-4 max-w-sm rv-fade-up" style={stagger(5, 80)}>
+      <p className="text-xs text-white/60 mt-4 max-w-sm rv-fade-up" style={stagger(5, 80)}>
         El siguiente paso es la recepción y la cotización. El vehículo ya aparece en el tablero y en el visualizador.
       </p>
       {avisos.map((a) => (

@@ -20,11 +20,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
+  AREAS,
   AREA_LABEL,
   PASOS,
   columnaTablero,
   pasosDeOrden,
   resumenFlujo,
+  type Area,
   type EstadoPaso,
   type PasoId,
 } from "@/lib/flujo";
@@ -51,15 +53,14 @@ import {
   useAhora,
 } from "@/components/kit";
 
-const ESTACIONES = Object.keys(PASOS) as PasoId[];
+// Mecánica es un área antigua: no tiene estación propia en la pista
+const ESTACIONES = (Object.keys(PASOS) as PasoId[]).filter((p) => p !== "MECANICA");
 
-type Filtro = "TODOS" | "MECANICA" | "PLANCHADO" | "PINTURA" | "LISTOS" | "ENTREGADOS";
+type Filtro = "TODOS" | Area | "LISTOS" | "ENTREGADOS";
 
 const FILTROS: { id: Filtro; label: string }[] = [
   { id: "TODOS", label: "En taller" },
-  { id: "MECANICA", label: "Mecánica" },
-  { id: "PLANCHADO", label: "Planchado" },
-  { id: "PINTURA", label: "Pintura" },
+  ...AREAS.map((a) => ({ id: a as Filtro, label: AREA_LABEL[a] })),
   { id: "LISTOS", label: "Por entregar" },
   { id: "ENTREGADOS", label: "Entregados (7 días)" },
 ];
@@ -88,7 +89,7 @@ function posicionGlobal(o: OrdenTrabajo) {
   const col = columnaTablero(o);
   if (col === "FINALIZADA") return 1;
   if (col === "CANCELADA") return 0;
-  return (ESTACIONES.indexOf(col) + 0.5) / ESTACIONES.length;
+  return (ESTACIONES.indexOf(col === "MECANICA" ? "DESARMADO" : col) + 0.5) / ESTACIONES.length;
 }
 
 // =====================================================================
@@ -209,9 +210,9 @@ export default function VisualizadorDashboard() {
             <LiveDot /> En vivo
           </div>
           <h1 className="text-2xl font-semibold text-white mt-1 flex items-center gap-2">
-            <MonitorPlay className="text-emerald-400" size={24} /> Visualizador del taller
+            <MonitorPlay className="text-brand-300" size={24} /> Visualizador del taller
           </h1>
-          <p className="text-sm text-white/50 mt-0.5">Cada vehículo avanza por las estaciones a medida que se aprueban sus etapas.</p>
+          <p className="text-sm text-white/65 mt-0.5">Cada vehículo avanza por las estaciones a medida que se aprueban sus etapas.</p>
         </div>
         {can("ordenes.write") && (
           <button type="button" className={btnPrimary} onClick={() => abrir()}>
@@ -239,8 +240,8 @@ export default function VisualizadorDashboard() {
       )}
 
       {/* ===== Pista general ===== */}
-      <section className="rounded-2xl border border-white/10 bg-white/[0.02] overflow-hidden rv-fade-up" style={stagger(3, 80)}>
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 border-b border-white/[0.06]">
+      <section className="rounded-2xl border border-white/10 bg-white/[0.04] overflow-hidden rv-fade-up" style={stagger(3, 80)}>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 border-b border-white/[0.09]">
           <div className="flex flex-wrap gap-1.5">
             {FILTROS.map((f) => (
               <button
@@ -251,7 +252,7 @@ export default function VisualizadorDashboard() {
                   "h-8 px-3 rounded-full text-xs border transition-colors",
                   filtro === f.id
                     ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200"
-                    : "bg-white/[0.03] border-white/10 text-white/55 hover:text-white",
+                    : "bg-white/[0.05] border-white/10 text-white/70 hover:text-white",
                 )}
               >
                 {f.label}
@@ -259,7 +260,7 @@ export default function VisualizadorDashboard() {
             ))}
           </div>
           <div className="relative lg:w-64">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Placa, orden o cliente" className={cn(inputCls, "pl-8")} />
           </div>
         </div>
@@ -267,8 +268,8 @@ export default function VisualizadorDashboard() {
         <div className="overflow-x-auto rv-scroll">
           <div className="min-w-[880px]">
             {/* estaciones */}
-            <div className="grid grid-cols-[180px_1fr] border-b border-white/[0.06] bg-zinc-950/60 sticky top-0">
-              <div className="px-4 py-3 text-[11px] uppercase tracking-wider text-white/35 self-end">Vehículo</div>
+            <div className="grid grid-cols-[180px_1fr] border-b border-white/[0.09] bg-zinc-950/60 sticky top-0">
+              <div className="px-4 py-3 text-[11px] uppercase tracking-wider text-white/55 self-end">Vehículo</div>
               <div className="grid" style={{ gridTemplateColumns: `repeat(${ESTACIONES.length}, minmax(0, 1fr))` }}>
                 {ESTACIONES.map((id) => {
                   const cfg = PASOS[id];
@@ -290,7 +291,7 @@ export default function VisualizadorDashboard() {
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-white/55">{cfg.label}</span>
+                      <span className="text-[10px] text-white/70">{cfg.label}</span>
                     </div>
                   );
                 })}
@@ -341,24 +342,24 @@ function Carril({ orden, index, activo, onClick }: { orden: OrdenTrabajo; index:
         type="button"
         onClick={onClick}
         className={cn(
-          "w-full grid grid-cols-[180px_1fr] text-left border-b border-white/[0.04] transition-colors",
-          activo ? "bg-emerald-500/[0.06]" : "hover:bg-white/[0.03]",
+          "w-full grid grid-cols-[180px_1fr] text-left border-b border-white/[0.08] transition-colors",
+          activo ? "bg-emerald-500/[0.06]" : "hover:bg-white/[0.05]",
         )}
         aria-pressed={activo}
       >
         <div className="px-4 py-3 min-w-0">
           <div className="flex items-center gap-2">
             <PlacaBadge placa={orden.placa} className="text-[10px]" />
-            <span className="text-[11px] text-white/40 tabular-nums">{r.progreso}%</span>
+            <span className="text-[11px] text-white/60 tabular-nums">{r.progreso}%</span>
           </div>
-          <p className="text-[11px] text-white/50 truncate mt-1">
+          <p className="text-[11px] text-white/65 truncate mt-1">
             {[orden.marca, orden.modelo].filter(Boolean).join(" ") || orden.numero} · {orden.clienteNombre || "—"}
           </p>
         </div>
 
         <div className="relative h-16">
           {/* carretera */}
-          <div className="absolute inset-x-2 top-1/2 -translate-y-1/2 h-6 rounded-full bg-white/[0.04] overflow-hidden">
+          <div className="absolute inset-x-2 top-1/2 -translate-y-1/2 h-6 rounded-full bg-white/[0.06] overflow-hidden">
             <div
               className={cn("absolute inset-y-0 left-0 w-[calc(100%+40px)] flex items-center", moviendo && "rv-road")}
               aria-hidden
@@ -382,7 +383,7 @@ function Carril({ orden, index, activo, onClick }: { orden: OrdenTrabajo; index:
                     className={cn("size-2 rounded-full transition-colors", !incluido && "opacity-20")}
                     style={{
                       backgroundColor:
-                        est === "APROBADO" ? "#10b981" : est === "OBSERVADO" ? "#f43f5e" : est === "EN_PROCESO" ? "#fbbf24" : "rgb(255 255 255 / 0.25)",
+                        est === "APROBADO" ? "#10b981" : est === "OBSERVADO" ? "#f43f5e" : est === "EN_PROCESO" ? "#fbbf24" : est === "TERMINADO" ? "#38bdf8" : "rgb(255 255 255 / 0.25)",
                     }}
                     title={`${PASOS[id].label}${incluido ? "" : " (no aplica)"}`}
                   />
@@ -451,7 +452,7 @@ function RecorridoDetalle({
                 <AreaChip key={a} area={a} />
               ))}
             </div>
-            <p className="text-xs text-white/50 mt-1 truncate">
+            <p className="text-xs text-white/65 mt-1 truncate">
               {[orden.marca, orden.modelo].filter(Boolean).join(" ")} · {orden.clienteNombre || "—"} · ingresó {fmt(orden.fechaIngreso)}
               {total > 0 && orden.estado !== "ENTREGADO" ? ` · ${duracion(total)} en taller` : ""}
             </p>
@@ -471,7 +472,7 @@ function RecorridoDetalle({
         <div style={{ minWidth: `${Math.max(ids.length * 128, 640)}px` }} className="px-4 md:px-5 pb-5">
           {/* pista grande */}
           <div className="relative h-24">
-            <div className="absolute inset-x-0 top-[58%] -translate-y-1/2 h-9 rounded-xl bg-white/[0.05] border border-white/[0.06] overflow-hidden">
+            <div className="absolute inset-x-0 top-[58%] -translate-y-1/2 h-9 rounded-xl bg-white/[0.05] border border-white/[0.09] overflow-hidden">
               <div className={cn("absolute inset-y-0 left-0 w-[calc(100%+40px)] flex items-center", estadoActual === "EN_PROCESO" && "rv-road")}>
                 <div className="w-full h-0.5" style={{ backgroundImage: "repeating-linear-gradient(90deg, rgb(255 255 255 / 0.25) 0 20px, transparent 20px 40px)" }} />
               </div>
@@ -520,36 +521,36 @@ function RecorridoDetalle({
 
       {/* extras: piezas, materiales y pagos */}
       <div className="relative grid gap-3 md:grid-cols-3 px-4 md:px-5 pb-5">
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 flex gap-3 rv-fade-up" style={stagger(1, 80)}>
+        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 flex gap-3 rv-fade-up" style={stagger(1, 80)}>
           <div className="w-20 shrink-0">
             <DiagramaAuto seleccion={seleccionPiezas} etiquetas={false} />
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-wider text-white/40 mb-1.5">Piezas ({orden.piezas.length})</p>
+            <p className="text-[11px] uppercase tracking-wider text-white/60 mb-1.5">Piezas ({orden.piezas.length})</p>
             {orden.piezas.length ? (
-              <ul className="text-xs text-white/70 flex flex-col gap-0.5">
+              <ul className="text-xs text-white/80 flex flex-col gap-0.5">
                 {orden.piezas.slice(0, 8).map((pz) => (
                   <li key={pz.id} className="truncate">
-                    {pz.nombre} <span className="text-white/35">· {pz.trabajos.map((t) => AREA_LABEL[t]).join(" + ")}</span>
+                    {pz.nombre} <span className="text-white/55">· {pz.trabajos.map((t) => AREA_LABEL[t]).join(" + ")}</span>
                   </li>
                 ))}
-                {orden.piezas.length > 8 && <li className="text-white/35">+{orden.piezas.length - 8} más</li>}
+                {orden.piezas.length > 8 && <li className="text-white/55">+{orden.piezas.length - 8} más</li>}
               </ul>
             ) : (
-              <p className="text-xs text-white/35">No se registraron piezas.</p>
+              <p className="text-xs text-white/55">No se registraron piezas.</p>
             )}
           </div>
         </div>
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 rv-fade-up" style={stagger(2, 80)}>
-          <p className="text-[11px] uppercase tracking-wider text-white/40 mb-1.5 flex items-center gap-1.5">
+        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 rv-fade-up" style={stagger(2, 80)}>
+          <p className="text-[11px] uppercase tracking-wider text-white/60 mb-1.5 flex items-center gap-1.5">
             <Boxes size={12} /> Material asignado
           </p>
           {orden.materialesAsignados.length ? (
-            <ul className="text-xs text-white/70 flex flex-col gap-0.5">
+            <ul className="text-xs text-white/80 flex flex-col gap-0.5">
               {orden.materialesAsignados.map((m) => (
                 <li key={`${m.materialId}-${m.tecnicoUid ?? ""}`} className="flex justify-between gap-2">
                   <span className="truncate">{m.nombre}</span>
-                  <span className="text-white/45 shrink-0">
+                  <span className="text-white/65 shrink-0">
                     {m.cantidad} {m.unidad}
                     {m.tecnicoNombre ? ` → ${m.tecnicoNombre}` : ""}
                   </span>
@@ -557,16 +558,16 @@ function RecorridoDetalle({
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-white/35">Sin material asignado al ingreso (el consumo por receta aparece en cada etapa).</p>
+            <p className="text-xs text-white/55">Sin material asignado al ingreso (el consumo por receta aparece en cada etapa).</p>
           )}
         </div>
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 rv-fade-up" style={stagger(3, 80)}>
-          <p className="text-[11px] uppercase tracking-wider text-white/40 mb-1.5">Pagos</p>
+        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 rv-fade-up" style={stagger(3, 80)}>
+          <p className="text-[11px] uppercase tracking-wider text-white/60 mb-1.5">Pagos</p>
           {orden.total > 0 ? (
             <>
               <div className="flex items-baseline justify-between">
                 <span className="text-lg font-semibold text-white">{formatoSoles(orden.totalPagado)}</span>
-                <span className="text-xs text-white/45">de {formatoSoles(orden.total)}</span>
+                <span className="text-xs text-white/65">de {formatoSoles(orden.total)}</span>
               </div>
               <Bar value={(orden.totalPagado / orden.total) * 100} color="#2dd4bf" className="mt-2" />
               <p className={cn("text-xs mt-2", orden.saldoPendiente > 0 ? "text-amber-300" : "text-emerald-300")}>
@@ -574,7 +575,7 @@ function RecorridoDetalle({
               </p>
             </>
           ) : (
-            <p className="text-xs text-white/35">Aún sin cotizar.</p>
+            <p className="text-xs text-white/55">Aún sin cotizar.</p>
           )}
         </div>
       </div>
@@ -613,7 +614,7 @@ function TarjetaEtapa({
     <div
       className={cn(
         "relative rounded-xl border p-3 flex flex-col gap-2 min-h-[150px] rv-fade-up transition-colors",
-        actual ? "bg-white/[0.06]" : "bg-white/[0.02]",
+        actual ? "bg-white/[0.06]" : "bg-white/[0.04]",
         !desbloqueado && estado === "PENDIENTE" && "opacity-55",
       )}
       style={{ ...stagger(index, 70), borderColor: actual ? `${cfg.hex}88` : "rgb(255 255 255 / 0.08)" }}
@@ -626,7 +627,7 @@ function TarjetaEtapa({
         <p className="text-xs font-semibold text-white truncate">{cfg.label}</p>
       </div>
       <EstadoPasoBadge estado={estado} />
-      <div className="text-[11px] text-white/50 flex flex-col gap-0.5">
+      <div className="text-[11px] text-white/65 flex flex-col gap-0.5">
         {reg?.porNombre ? (
           <span className="flex items-center gap-1 truncate">
             <User size={11} className="shrink-0" /> {reg.porNombre}
@@ -635,18 +636,18 @@ function TarjetaEtapa({
           <span className="truncate">{RESPONSABLE[cfg.permiso] ?? "—"}</span>
         )}
         {reg?.fin ? <span>{fmt(reg.fin)}</span> : reg?.inicio ? <span>Inició {fmt(reg.inicio)}</span> : null}
-        {tiempo && <span className="text-white/65">{tiempo}</span>}
-        {!desbloqueado && estado === "PENDIENTE" && <span className="text-white/35">En espera</span>}
+        {tiempo && <span className="text-white/75">{tiempo}</span>}
+        {!desbloqueado && estado === "PENDIENTE" && <span className="text-white/55">En espera</span>}
       </div>
-      {reg?.nota && <p className={cn("text-[11px] leading-snug line-clamp-3", estado === "OBSERVADO" ? "text-rose-300" : "text-white/60")}>“{reg.nota}”</p>}
+      {reg?.nota && <p className={cn("text-[11px] leading-snug line-clamp-3", estado === "OBSERVADO" ? "text-rose-300" : "text-white/75")}>“{reg.nota}”</p>}
       {reg?.consumo && reg.consumo.length > 0 && (
         <div className="flex flex-wrap gap-1 mt-auto">
           {reg.consumo.slice(0, 3).map((c) => (
-            <span key={c.materialId} className="text-[9px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-white/60 truncate max-w-full">
+            <span key={c.materialId} className="text-[9px] px-1.5 py-0.5 rounded bg-white/[0.07] border border-white/10 text-white/75 truncate max-w-full">
               {c.cantidad} {c.unidad} {c.nombre}
             </span>
           ))}
-          {reg.consumo.length > 3 && <span className="text-[9px] text-white/35">+{reg.consumo.length - 3}</span>}
+          {reg.consumo.length > 3 && <span className="text-[9px] text-white/55">+{reg.consumo.length - 3}</span>}
         </div>
       )}
       {paso === "PAGO" && orden.total > 0 && (

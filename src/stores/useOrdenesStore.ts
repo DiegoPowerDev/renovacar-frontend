@@ -28,7 +28,10 @@ import {
 import { db } from "@/firebase/config";
 import {
   AREA_LABEL,
+  FOTOS_RECEPCION,
   PASOS,
+  checklistEntrega,
+  faltantesParaTerminar,
   normalizarAreas,
   pasoDesbloqueado,
   estadoPaso,
@@ -37,9 +40,14 @@ import {
   type FlujoOrden,
   type PasoId,
   type RegistroPaso,
+  type ResultadoQC,
+  type ChecklistQC,
 } from "@/lib/flujo";
+import { normalizarFotos } from "@/lib/fotos";
 import { consumirMaterialesArea } from "@/stores/useAlmacenStore";
 import { actorActual, registrarActividad } from "@/lib/actividad";
+import { estadoCotizacion as estadoCotLabel, estadoOT as estadoOTLabel, metodoPago } from "@/lib/etiquetas";
+import { auditar, cambio } from "@/lib/auditoria";
 
 // ======================
 // TYPES
@@ -164,6 +172,8 @@ export type ControlCalidadInput = {
 
 export type EntregaInput = {
   numeroOT: string;
+  /** confirmación de documentación completa (checklist de entrega) */
+  documentacionCompleta?: boolean;
   entregadoPor?: string;
   recibidoPor: string;
   kilometraje?: number;
@@ -222,8 +232,26 @@ export type OrdenTrabajo = {
 
   controlCalidad?: {
     aprobado: boolean;
+    resultado?: ResultadoQC | null;
+    checklist?: ChecklistQC | null;
     observaciones?: string | null;
     inspector?: string | null;
+    fecha?: Date | null;
+    /** número de inspecciones realizadas (1 = aprobado al primer control) */
+    intentos?: number;
+  } | null;
+
+  /** datos de recepción (las fotos están en flujo.RECEPCION.evidencias) */
+  recepcion?: {
+    accesorios?: string | null;
+    danos?: string | null;
+  } | null;
+
+  /** entrega autorizada con saldo pendiente */
+  excepcionSaldo?: {
+    monto: number;
+    motivo: string;
+    porNombre?: string | null;
     fecha?: Date | null;
   } | null;
 
@@ -235,6 +263,7 @@ export type OrdenTrabajo = {
     kilometraje?: number | null;
     observaciones?: string | null;
     conformidad?: boolean;
+    documentacion?: boolean;
   } | null;
 
   creadoEn?: Date | null;
@@ -249,6 +278,14 @@ export type CrearOrdenInput = {
   observaciones?: string;
   kilometraje?: number;
   nivelCombustible?: string;
+};
+
+export type EditarOrdenInput = {
+  /** AAAA-MM-DD; null la quita */
+  fechaPrometida?: string | null;
+  observaciones?: string | null;
+  kilometraje?: number | null;
+  nivelCombustible?: string | null;
 };
 
 export type EstadoEtapa = "PENDIENTE" | "EN_PROCESO" | "PAUSADO" | "TERMINADO";
@@ -316,6 +353,12 @@ type OrdenesState = {
   findByNumero: (numero: string) => Promise<OrdenTrabajo | null>;
   findByPlaca: (placa: string) => Promise<OrdenTrabajo[]>;
   cambiarEstado: (numero: string, estado: EstadoOT) => Promise<OrdenTrabajo>;
+  /** Edita datos generales de la orden (no toca flujo ni montos) */
+  editarDatos: (numero: string, data: EditarOrdenInput) => Promise<void>;
+  /** Cancela la orden con motivo (queda en observaciones y en la bitácora) */
+  cancelarOrden: (numero: string, motivo: string) => Promise<void>;
+  /** Devuelve una orden cancelada al estado que le corresponde por su avance */
+  reactivarOrden: (numero: string) => Promise<EstadoOT>;
   registrarControlCalidad: (
     data: ControlCalidadInput,
   ) => Promise<EstadoFinalOT>;
@@ -365,7 +408,7 @@ type OrdenesState = {
   aprobarPaso: (
     numeroOT: string,
     paso: PasoId,
-    opts?: { nota?: string; recibidoPor?: string; kilometraje?: number },
+    opts?: { nota?: string; recibidoPor?: string; kilometraje?: number; documentacionCompleta?: boolean },
   ) => Promise<void>;
   observarPaso: (
     numeroOT: string,
@@ -490,9 +533,73 @@ function mapFlujo(raw: unknown): FlujoOrden | null {
       consumo: Array.isArray(r.consumo)
         ? (r.consumo as RegistroPaso["consumo"])
         : null,
+      responsableUid: (r.responsableUid as string) || null,
+      responsableNombre: (r.responsableNombre as string) || null,
+      modalidad: r.modalidad === "DESTAJO" || r.modalidad === "PLANILLA" ? r.modalidad : null,
+      evidencias: normalizarFotos(r.evidencias),
+      avances: Array.isArray(r.avances)
+        ? (r.avances as Record<string, unknown>[])
+            .filter((a) => a && typeof a.texto === "string")
+            .map((a) => ({
+              id: (a.id as string) || String(a.fecha),
+              tipo: a.tipo === "INCIDENCIA" || a.tipo === "MATERIAL" ? a.tipo : "AVANCE",
+              texto: a.texto as string,
+              fotos: normalizarFotos(a.fotos),
+              porUid: (a.porUid as string) || null,
+              porNombre: (a.porNombre as string) || null,
+              fecha: Number(a.fecha) || 0,
+            }))
+        : [],
+      reprocesos: Number(r.reprocesos) || 0,
+      terminadoEn: toDate(r.terminadoEn),
+      revisadoPor: (r.revisadoPor as string) || null,
     };
   }
   return out;
+}
+
+/** Registro de un paso listo para Firestore (sin undefined, fechas como Timestamp) */
+export function serializarRegistro(r: RegistroPaso): Record<string, unknown> {
+  const ts = (d?: Date | null) => (d ? Timestamp.fromDate(d) : null);
+  const foto = (f: NonNullable<RegistroPaso["evidencias"]>[number]) => ({
+    url: f.url,
+    key: f.key || "",
+    etiqueta: f.etiqueta ?? null,
+    porUid: f.porUid ?? null,
+    porNombre: f.porNombre ?? null,
+    fecha: f.fecha || Date.now(),
+  });
+  return {
+    estado: r.estado,
+    porUid: r.porUid ?? null,
+    porNombre: r.porNombre ?? null,
+    inicio: ts(r.inicio),
+    fin: ts(r.fin),
+    nota: r.nota ?? null,
+    consumo: r.consumo ?? null,
+    responsableUid: r.responsableUid ?? null,
+    responsableNombre: r.responsableNombre ?? null,
+    modalidad: r.modalidad ?? null,
+    evidencias: (r.evidencias ?? []).map(foto),
+    avances: (r.avances ?? []).map((a) => ({
+      id: a.id,
+      tipo: a.tipo,
+      texto: a.texto,
+      fotos: (a.fotos ?? []).map(foto),
+      porUid: a.porUid ?? null,
+      porNombre: a.porNombre ?? null,
+      fecha: a.fecha,
+    })),
+    reprocesos: r.reprocesos ?? 0,
+    terminadoEn: ts(r.terminadoEn),
+    revisadoPor: r.revisadoPor ?? null,
+  };
+}
+
+/** Fotos obligatorias de recepción que faltan */
+export function fotosRecepcionFaltantes(orden: Pick<OrdenTrabajo, "flujo">): string[] {
+  const subidas = new Set((orden.flujo?.RECEPCION?.evidencias ?? []).map((f) => f.etiqueta));
+  return FOTOS_RECEPCION.filter((f) => f.obligatoria && !subidas.has(f.id)).map((f) => f.label);
 }
 
 export function mapOrden(
@@ -531,9 +638,26 @@ export function mapOrden(
     controlCalidad: cc
       ? {
           aprobado: !!cc.aprobado,
+          resultado: (cc.resultado as ResultadoQC) || (cc.aprobado ? "APROBADO" : "OBSERVADO"),
+          checklist: (cc.checklist as ChecklistQC) || null,
           observaciones: (cc.observaciones as string) || null,
           inspector: (cc.inspector as string) || null,
           fecha: toDate(cc.fecha),
+          intentos: Number(cc.intentos) || 1,
+        }
+      : null,
+    recepcion: data.recepcion
+      ? {
+          accesorios: ((data.recepcion as Record<string, unknown>).accesorios as string) || null,
+          danos: ((data.recepcion as Record<string, unknown>).danos as string) || null,
+        }
+      : null,
+    excepcionSaldo: data.excepcionSaldo
+      ? {
+          monto: Number((data.excepcionSaldo as Record<string, unknown>).monto) || 0,
+          motivo: ((data.excepcionSaldo as Record<string, unknown>).motivo as string) || "",
+          porNombre: ((data.excepcionSaldo as Record<string, unknown>).porNombre as string) || null,
+          fecha: toDate((data.excepcionSaldo as Record<string, unknown>).fecha),
         }
       : null,
     entrega: ent
@@ -545,6 +669,7 @@ export function mapOrden(
           kilometraje: (ent.kilometraje as number) ?? null,
           observaciones: (ent.observaciones as string) || null,
           conformidad: !!ent.conformidad,
+          documentacion: !!ent.documentacion,
         }
       : null,
     creadoEn: toDate(data.creadoEn),
@@ -772,6 +897,20 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
 
     await setDoc(ref, payload);
 
+    auditar({
+      entidad: "ORDEN",
+      accion: "CREAR",
+      entidadId: numero,
+      ordenNumero: numero,
+      placa,
+      titulo: `Orden ${numero} creada`,
+      cambios: [
+        cambio("Cliente", null, clienteNombre),
+        cambio("Etapas", null, payload.areas.map((a) => AREA_LABEL[a] ?? a)),
+        ...(data.fechaPrometida ? [cambio("Fecha prometida", null, data.fechaPrometida)] : []),
+        ...(payload.kilometraje != null ? [cambio("Kilometraje", null, payload.kilometraje)] : []),
+      ],
+    });
     registrarActividad({
       tipo: "ORDEN",
       mensaje: `Nueva orden ${numero} creada manualmente`,
@@ -824,10 +963,140 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       estado: nuevoEstado,
       actualizadoEn: serverTimestamp(),
     });
+    if (orden.estado !== nuevoEstado) {
+      auditar({
+        entidad: "ORDEN",
+        accion: "ESTADO",
+        entidadId: orden.numero,
+        ordenNumero: orden.numero,
+        placa: orden.placa,
+        titulo: `Estado de la orden cambiado a mano`,
+        cambios: [cambio("Estado", estadoOTLabel(orden.estado), estadoOTLabel(nuevoEstado))],
+      });
+    }
 
     const snap = await getDoc(ref);
     return mapOrden(orden.id, snap.data() as Record<string, unknown>);
   },
+  editarDatos: async (numero, data) => {
+    const orden = await get().findByNumero(numero);
+    if (!orden) throw new Error(`No se encontró la orden ${numero}`);
+    const payload: Record<string, unknown> = { actualizadoEn: serverTimestamp() };
+    const cambios: string[] = [];
+    if (data.fechaPrometida !== undefined) {
+      if (data.fechaPrometida) {
+        const f = new Date(`${data.fechaPrometida}T12:00:00`);
+        if (isNaN(f.getTime())) throw new Error("Fecha prometida inválida (usa AAAA-MM-DD)");
+        payload.fechaPrometida = Timestamp.fromDate(f);
+      } else payload.fechaPrometida = null;
+      cambios.push("fecha prometida");
+    }
+    if (data.observaciones !== undefined) {
+      payload.observaciones = data.observaciones?.trim() || null;
+      cambios.push("observaciones");
+    }
+    if (data.kilometraje !== undefined) {
+      if (data.kilometraje != null && !(data.kilometraje >= 0)) throw new Error("Kilometraje inválido");
+      payload.kilometraje = data.kilometraje ?? null;
+      cambios.push("kilometraje");
+    }
+    if (data.nivelCombustible !== undefined) {
+      payload.nivelCombustible = data.nivelCombustible?.trim() || null;
+      cambios.push("combustible");
+    }
+    if (!cambios.length) throw new Error("No hay cambios que guardar");
+    await updateDoc(doc(db, COL, orden.id), payload);
+    const fechaTxt = (d: Date | null | undefined) => (d ? d.toLocaleDateString("es-PE") : null);
+    auditar({
+      entidad: "ORDEN",
+      accion: "EDITAR",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: "Datos de la orden editados",
+      cambios: [
+        ...(data.fechaPrometida !== undefined
+          ? [cambio("Fecha prometida", fechaTxt(orden.fechaPrometida), data.fechaPrometida ? fechaTxt(new Date(`${data.fechaPrometida}T12:00:00`)) : null)]
+          : []),
+        ...(data.observaciones !== undefined ? [cambio("Observaciones", orden.observaciones, payload.observaciones)] : []),
+        ...(data.kilometraje !== undefined ? [cambio("Kilometraje", orden.kilometraje, payload.kilometraje)] : []),
+        ...(data.nivelCombustible !== undefined ? [cambio("Combustible", orden.nivelCombustible, payload.nivelCombustible)] : []),
+      ].filter((c) => c.antes !== c.despues),
+    });
+    registrarActividad({
+      tipo: "ORDEN",
+      mensaje: `Orden editada (${cambios.join(", ")})`,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      color: "#94a3b8",
+    });
+  },
+
+  cancelarOrden: async (numero, motivo) => {
+    if (!motivo?.trim()) throw new Error("Indica el motivo de la cancelación");
+    const orden = await get().findByNumero(numero);
+    if (!orden) throw new Error(`No se encontró la orden ${numero}`);
+    if (orden.estado === "CANCELADA") throw new Error("La orden ya está cancelada");
+    if (orden.estado === "ENTREGADO" || orden.entrega) throw new Error("La orden ya fue entregada");
+    const obs = [orden.observaciones, `Cancelada: ${motivo.trim()}`].filter(Boolean).join("\n");
+    await updateDoc(doc(db, COL, orden.id), {
+      estado: "CANCELADA",
+      observaciones: obs,
+      actualizadoEn: serverTimestamp(),
+    });
+    auditar({
+      entidad: "ORDEN",
+      accion: "ANULAR",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: "Orden cancelada",
+      cambios: [cambio("Estado", estadoOTLabel(orden.estado), "Cancelada"), cambio("Motivo", null, motivo.trim())],
+    });
+    registrarActividad({
+      tipo: "ORDEN",
+      mensaje: `Orden cancelada: ${motivo.trim()}`.slice(0, 300),
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      color: "#f43f5e",
+    });
+  },
+
+  reactivarOrden: async (numero) => {
+    const orden = await get().findByNumero(numero);
+    if (!orden) throw new Error(`No se encontró la orden ${numero}`);
+    if (orden.estado !== "CANCELADA") throw new Error("La orden no está cancelada");
+    const cot = orden.estadoCotizacion === "RECHAZADA" ? "BORRADOR" : orden.estadoCotizacion;
+    let estado: EstadoOT = "BORRADOR";
+    if (cot === "ACEPTADA") {
+      const pendientes = orden.areas.filter((a) => estadoPaso(orden, a) !== "APROBADO");
+      estado = orden.areas.length && !pendientes.length ? "CONTROL_CALIDAD" : "EN_PROCESO";
+      if (orden.controlCalidad?.aprobado) estado = "LISTO";
+    } else if (orden.total > 0) estado = "COTIZADA";
+    await updateDoc(doc(db, COL, orden.id), {
+      estado,
+      estadoCotizacion: cot,
+      actualizadoEn: serverTimestamp(),
+    });
+    auditar({
+      entidad: "ORDEN",
+      accion: "ESTADO",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: "Orden reactivada",
+      cambios: [cambio("Estado", "Cancelada", estadoOTLabel(estado))],
+    });
+    registrarActividad({
+      tipo: "ORDEN",
+      mensaje: "Orden reactivada",
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      color: "#10b981",
+    });
+    return estado;
+  },
+
   obtenerEstadoFinal: async (numeroOT) => {
     const orden = await get().findByNumero(numeroOT);
     if (!orden) {
@@ -889,14 +1158,18 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       );
     }
 
-    if (orden.saldoPendiente > 0) {
-      throw new Error(
-        `No se puede entregar: hay un saldo pendiente de S/ ${orden.saldoPendiente.toFixed(2)}`,
-      );
-    }
-
     if (orden.entrega) {
       throw new Error("Esta orden ya fue entregada");
+    }
+
+    // Checklist obligatorio de entrega
+    const faltan = checklistEntrega({
+      ...orden,
+      fotosFinales: orden.flujo?.CALIDAD?.evidencias?.length ?? 0,
+      documentacionCompleta: !!data.documentacionCompleta,
+    }).filter((c) => !c.ok);
+    if (faltan.length) {
+      throw new Error(`No se puede entregar. Falta: ${faltan.map((c) => c.label.toLowerCase()).join(", ")}`);
     }
 
     const ahora = new Date();
@@ -910,12 +1183,27 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       kilometraje: data.kilometraje ?? null,
       observaciones: data.observaciones?.trim() || null,
       conformidad: data.conformidad ?? true,
+      documentacion: true,
     };
 
     await updateDoc(doc(db, COL, orden.id), {
       entrega,
       estado: "ENTREGADO",
       actualizadoEn: serverTimestamp(),
+    });
+    auditar({
+      entidad: "ORDEN",
+      accion: "ENTREGAR",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: "Vehículo entregado al cliente",
+      cambios: [
+        cambio("Recibido por", null, entrega.recibidoPor),
+        cambio("Saldo al entregar (S/)", null, orden.saldoPendiente),
+        ...(orden.excepcionSaldo ? [cambio("Excepción de saldo", null, orden.excepcionSaldo.motivo)] : []),
+        ...(entrega.kilometraje != null ? [cambio("Kilometraje", orden.kilometraje, entrega.kilometraje)] : []),
+      ],
     });
 
     const actualizada = await get().findByNumero(data.numeroOT);
@@ -977,9 +1265,23 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
 
     await recalcularPagos(orden.id, orden.total);
 
+    auditar({
+      entidad: "PAGO",
+      accion: "CREAR",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: `Pago de cliente registrado: S/ ${data.monto.toFixed(2)}`,
+      cambios: [
+        cambio("Monto (S/)", null, data.monto),
+        cambio("Método", null, metodoPago(metodo)),
+        cambio("Saldo (S/)", orden.saldoPendiente, Math.max(0, orden.total - orden.totalPagado - data.monto)),
+        ...(data.comprobante?.trim() ? [cambio("Comprobante", null, data.comprobante.trim())] : []),
+      ],
+    });
     registrarActividad({
       tipo: "PAGO",
-      mensaje: `Pago de S/ ${data.monto.toFixed(2)} (${metodo}) registrado`,
+      mensaje: `Pago de S/ ${data.monto.toFixed(2)} (${metodoPago(metodo)}) registrado`,
       ordenNumero: orden.numero,
       placa: orden.placa,
       color: "#2dd4bf",
@@ -1002,6 +1304,20 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
 
     await deleteDoc(pagoRef);
     await recalcularPagos(orden.id, orden.total);
+    const pg = pagoSnap.data();
+    auditar({
+      entidad: "PAGO",
+      accion: "ELIMINAR",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: `Pago de cliente eliminado: S/ ${Number(pg.monto || 0).toFixed(2)}`,
+      cambios: [
+        cambio("Monto (S/)", Number(pg.monto || 0), null),
+        cambio("Método", metodoPago(String(pg.metodo || "")), null),
+        ...(pg.comprobante ? [cambio("Comprobante", pg.comprobante, null)] : []),
+      ],
+    });
 
     return get().obtenerResumenPagos(numeroOT);
   },
@@ -1263,6 +1579,20 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
     }
 
     await recalcularTotalesDesdeItems(orden.id, orden.totalPagado);
+    auditar({
+      entidad: "COTIZACION",
+      accion: "CREAR",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: `Ítem agregado a la cotización: ${data.nombre.trim()}`,
+      cambios: [
+        cambio("Cantidad", null, cantidad),
+        cambio("Precio unitario (S/)", null, precioUnitario),
+        ...(descuento ? [cambio("Descuento (S/)", null, descuento)] : []),
+        cambio("Total de la orden (S/)", orden.total, orden.total + subtotalLinea),
+      ],
+    });
 
     // Si estaba en BORRADOR, pasar a COTIZADA
     if (orden.estado === "BORRADOR") {
@@ -1288,6 +1618,20 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
 
     await deleteDoc(itemRef);
     await recalcularTotalesDesdeItems(orden.id, orden.totalPagado);
+    const it = itemSnap.data();
+    auditar({
+      entidad: "COTIZACION",
+      accion: "ELIMINAR",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: `Ítem quitado de la cotización: ${it.nombre ?? ""}`,
+      cambios: [
+        cambio("Cantidad", Number(it.cantidad || 0), null),
+        cambio("Subtotal (S/)", Number(it.subtotal || 0), null),
+        cambio("Total de la orden (S/)", orden.total, Math.max(0, orden.total - Number(it.subtotal || 0))),
+      ],
+    });
 
     return get().obtenerCotizacion(numeroOT);
   },
@@ -1314,6 +1658,21 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       estado: nuevoEstadoOT,
       actualizadoEn: serverTimestamp(),
     });
+    if (orden.estadoCotizacion !== nuevoEstado) {
+      auditar({
+        entidad: "COTIZACION",
+        accion: "ESTADO",
+        entidadId: orden.numero,
+        ordenNumero: orden.numero,
+        placa: orden.placa,
+        titulo: `Cotización ${estadoCotLabel(nuevoEstado).toLowerCase()}`,
+        cambios: [
+          cambio("Cotización", estadoCotLabel(orden.estadoCotizacion), estadoCotLabel(nuevoEstado)),
+          ...(nuevoEstadoOT !== orden.estado ? [cambio("Estado de la orden", estadoOTLabel(orden.estado), estadoOTLabel(nuevoEstadoOT))] : []),
+          cambio("Total (S/)", null, orden.total),
+        ],
+      });
+    }
 
     const actualizada = await get().findByNumero(numeroOT);
     if (!actualizada) throw new Error(`Orden ${numeroOT} no encontrada`);
@@ -1342,9 +1701,26 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       areas: nuevas,
       actualizadoEn: serverTimestamp(),
     });
+    // Etapas quitadas: su destajo (si no se pagó) queda anulado
+    for (const q of orden.areas.filter((x) => !nuevas.includes(x))) {
+      const dRef = doc(db, "destajos", `${orden.id}_${q}`);
+      const dSnap = await getDoc(dRef).catch(() => null);
+      if (dSnap?.exists() && ["EN_CURSO", "POR_AUTORIZAR"].includes(dSnap.data().estado)) {
+        await updateDoc(dRef, { estado: "ANULADO", actualizadoEn: serverTimestamp() });
+      }
+    }
+    auditar({
+      entidad: "ORDEN",
+      accion: "EDITAR",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: "Etapas de la orden cambiadas",
+      cambios: [cambio("Etapas", orden.areas.map((a) => AREA_LABEL[a] ?? a), nuevas.map((a) => AREA_LABEL[a] ?? a))],
+    });
     registrarActividad({
       tipo: "ORDEN",
-      mensaje: `Áreas actualizadas: ${nuevas.map((a) => AREA_LABEL[a]).join(", ") || "ninguna"}`,
+      mensaje: `Etapas actualizadas: ${nuevas.map((a) => AREA_LABEL[a]).join(", ") || "ninguna"}`,
       ordenNumero: orden.numero,
       placa: orden.placa,
     });
@@ -1379,16 +1755,20 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       });
     }
 
+    if (cfg.area && cfg.area !== "MECANICA" && !actual?.responsableNombre) {
+      throw new Error(`Asigna un responsable a ${cfg.label} antes de iniciar`);
+    }
+
     await updateDoc(doc(db, COL, orden.id), {
-      [`flujo.${paso}`]: {
+      [`flujo.${paso}`]: serializarRegistro({
+        ...(actual ?? { estado: "PENDIENTE" }),
         estado: "EN_PROCESO",
         porUid: actor.uid,
         porNombre: actor.nombre,
-        inicio: actual?.inicio ? Timestamp.fromDate(actual.inicio) : Timestamp.now(),
+        inicio: actual?.inicio ?? new Date(),
         fin: null,
-        nota: actual?.nota ?? null,
         consumo: consumo ?? [],
-      },
+      }),
       estado: orden.estado === "COTIZADA" || orden.estado === "BORRADOR"
         ? "EN_PROCESO"
         : orden.estado,
@@ -1420,12 +1800,31 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       throw new Error(`${cfg.label} ya está aprobado`);
     }
 
+    // Etapas de producción: las aprueba la revisión del jefe de taller
+    if (cfg.area && cfg.area !== "MECANICA") {
+      const { useProduccionStore } = await import("@/stores/useProduccionStore");
+      await useProduccionStore.getState().revisarEtapa(numeroOT, paso, { aprobado: true, nota: opts.nota });
+      return;
+    }
+    if (paso === "CALIDAD") {
+      throw new Error(
+        "El control de calidad se registra con el checklist y las fotos finales desde la orden (pestaña Flujo)",
+      );
+    }
+
     const actor = actorActual();
     const nota = opts.nota?.trim() || null;
     const ref = doc(db, COL, orden.id);
     const extra: Record<string, unknown> = {};
 
     // Reglas específicas por paso
+    if (paso === "RECEPCION") {
+      const faltan = fotosRecepcionFaltantes(orden);
+      if (faltan.length) throw new Error(`Faltan fotos de recepción: ${faltan.join(", ")}`);
+      if (orden.kilometraje == null) throw new Error("Registra el kilometraje de ingreso");
+      if (!orden.nivelCombustible) throw new Error("Registra el nivel de combustible");
+    }
+
     if (paso === "COTIZACION") {
       if (!(orden.total > 0)) {
         throw new Error("Agrega ítems a la cotización antes de aprobarla");
@@ -1445,19 +1844,9 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       if (restantes.length === 0) extra.estado = "CONTROL_CALIDAD";
     }
 
-    if (paso === "CALIDAD") {
-      extra.controlCalidad = {
-        aprobado: true,
-        observaciones: nota,
-        inspector: actor.nombre,
-        fecha: Timestamp.now(),
-      };
-      extra.estado = "LISTO";
-    }
-
     if (paso === "PAGO") {
       if (!(orden.total > 0)) throw new Error("La orden no tiene monto");
-      if (orden.saldoPendiente > 0) {
+      if (orden.saldoPendiente > 0 && !orden.excepcionSaldo) {
         throw new Error(
           `Aún hay saldo pendiente de S/ ${orden.saldoPendiente.toFixed(2)}`,
         );
@@ -1476,24 +1865,38 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
         kilometraje: opts.kilometraje,
         observaciones: nota ?? undefined,
         conformidad: true,
+        documentacionCompleta: opts.documentacionCompleta,
       });
     }
 
     const previo = orden.flujo?.[paso];
     await updateDoc(ref, {
-      [`flujo.${paso}`]: {
+      [`flujo.${paso}`]: serializarRegistro({
+        ...(previo ?? { estado: "PENDIENTE" }),
         estado: "APROBADO",
         porUid: actor.uid,
         porNombre: actor.nombre,
-        inicio: previo?.inicio ? Timestamp.fromDate(previo.inicio) : Timestamp.now(),
-        fin: Timestamp.now(),
+        inicio: previo?.inicio ?? new Date(),
+        fin: new Date(),
         nota,
-        consumo: previo?.consumo ?? null,
-      },
+      }),
       ...extra,
       actualizadoEn: serverTimestamp(),
     });
 
+    auditar({
+      entidad: paso === "PAGO" || paso === "COTIZACION" ? "COTIZACION" : "ORDEN",
+      accion: "AUTORIZAR",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: `Aprobó ${cfg.label}`,
+      cambios: [
+        cambio(cfg.label, previo?.estado ?? "PENDIENTE", "APROBADO"),
+        ...(paso === "PAGO" && orden.saldoPendiente > 0 ? [cambio("Saldo pendiente (S/)", null, orden.saldoPendiente)] : []),
+        ...(nota ? [cambio("Nota", null, nota)] : []),
+      ],
+    });
     registrarActividad({
       tipo: "FLUJO",
       mensaje: `Se aprobó ${cfg.label}${nota ? ` · "${nota}"` : ""}`,
@@ -1509,6 +1912,22 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
     const orden = await get().findByNumero(numeroOT);
     if (!orden) throw new Error(`Orden ${numeroOT} no encontrada`);
     const cfg = PASOS[paso];
+    // Producción y calidad: devolución con retrabajo registrado
+    if (cfg.area && cfg.area !== "MECANICA") {
+      const { useProduccionStore } = await import("@/stores/useProduccionStore");
+      await useProduccionStore.getState().revisarEtapa(numeroOT, paso, { aprobado: false, nota });
+      return;
+    }
+    if (paso === "CALIDAD" && opts.devolverA) {
+      const { useProduccionStore } = await import("@/stores/useProduccionStore");
+      await useProduccionStore.getState().registrarInspeccion(numeroOT, {
+        resultado: "OBSERVADO",
+        checklist: {},
+        observaciones: nota,
+        devolverA: [opts.devolverA],
+      });
+      return;
+    }
     if (estadoPaso(orden, paso) === "APROBADO" && paso !== "CALIDAD") {
       throw new Error(`${cfg.label} ya está aprobado`);
     }
@@ -1523,15 +1942,14 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       // y calidad vuelve a pendiente hasta que el área re-apruebe.
       const area = opts.devolverA;
       const prevArea = orden.flujo?.[area];
-      update[`flujo.${area}`] = {
+      update[`flujo.${area}`] = serializarRegistro({
+        ...(prevArea ?? { estado: "PENDIENTE" }),
         estado: "OBSERVADO",
         porUid: actor.uid,
         porNombre: actor.nombre,
-        inicio: prevArea?.inicio ? Timestamp.fromDate(prevArea.inicio) : null,
         fin: null,
         nota: `Devuelto por calidad: ${nota.trim()}`,
-        consumo: prevArea?.consumo ?? null,
-      };
+      });
       update.controlCalidad = null;
       update[`flujo.CALIDAD`] = {
         estado: "PENDIENTE",
@@ -1541,19 +1959,27 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       };
       update.estado = "EN_PROCESO";
     } else {
-      update[`flujo.${paso}`] = {
+      update[`flujo.${paso}`] = serializarRegistro({
+        ...(previo ?? { estado: "PENDIENTE" }),
         estado: "OBSERVADO",
         porUid: actor.uid,
         porNombre: actor.nombre,
-        inicio: previo?.inicio ? Timestamp.fromDate(previo.inicio) : null,
         fin: null,
         nota: nota.trim(),
-        consumo: previo?.consumo ?? null,
-      };
+      });
     }
 
     await updateDoc(doc(db, COL, orden.id), update);
 
+    auditar({
+      entidad: "ORDEN",
+      accion: "ESTADO",
+      entidadId: orden.numero,
+      ordenNumero: orden.numero,
+      placa: orden.placa,
+      titulo: `Observó ${cfg.label}`,
+      cambios: [cambio(cfg.label, previo?.estado ?? "PENDIENTE", "OBSERVADO"), cambio("Motivo", null, nota.trim())],
+    });
     registrarActividad({
       tipo: "FLUJO",
       mensaje: opts.devolverA

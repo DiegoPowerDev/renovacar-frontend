@@ -57,7 +57,8 @@ service cloud.firestore {
     // USUARIOS (roles/activo/email solo vía Admin SDK)
     // ======================
     match /usuarios/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // el jefe de taller y calidad ven al personal para asignar responsables
+      allow read: if signedIn() && (request.auth.uid == uid || hasAny(['taller', 'calidad']));
 
       // Primer login: perfil propio como viewer
       allow create: if signedIn()
@@ -80,6 +81,22 @@ service cloud.firestore {
     // Auditoría de cuentas: solo servidor
     match /auditoriaUsuarios/{id} {
       allow read, write: if false;
+    }
+
+    // Historial del dueño: cualquiera activo deja SU propio rastro (uid propio y
+    // hora del servidor); solo el dueño/superadmin lo lee; nadie lo edita ni borra.
+    match /auditoria/{id} {
+      allow read: if isActive() && roles().hasAny(['dueno', 'superadmin']);
+      allow create: if isActive()
+        && request.resource.data.keys().hasOnly(['entidad', 'accion', 'titulo', 'entidadId', 'cambios', 'ordenNumero', 'placa', 'porUid', 'porNombre', 'porRoles', 'origen', 'fecha'])
+        && request.resource.data.porUid == request.auth.uid
+        && request.resource.data.fecha == request.time
+        && request.resource.data.entidad is string
+        && request.resource.data.titulo is string
+        && request.resource.data.cambios is list
+        && request.resource.data.cambios.size() <= 60
+        && request.resource.data.porRoles is list;
+      allow update, delete: if false;
     }
 
     // ======================
@@ -116,7 +133,9 @@ service cloud.firestore {
       allow update: if hasAny([
         'comercial', 'taller', 'mecanica', 'planchado', 'pintura',
         'calidad', 'finanzas'
-      ]);
+      ])
+        // técnico / destajero: solo el avance de sus etapas (nunca montos ni datos de la orden)
+        || (hasAny(['tecnico']) && soloCambia(['flujo', 'estado', 'actualizadoEn']));
       allow delete: if isAdmin();
 
       match /items/{itemId} {
@@ -132,6 +151,14 @@ service cloud.firestore {
       match /etapas/{etapaId} {
         allow read: if canRead();
         allow write: if hasAny(['taller', 'mecanica', 'planchado', 'pintura']);
+      }
+
+      // Inspecciones de control de calidad (historial inmutable)
+      match /inspecciones/{inspId} {
+        allow read: if canRead();
+        allow create: if hasAny(['calidad', 'taller'])
+          && request.resource.data.resultado in ['APROBADO', 'OBSERVADO', 'RECHAZADO'];
+        allow update, delete: if false;
       }
     }
 
@@ -149,14 +176,14 @@ service cloud.firestore {
       // almacén edita todo; las áreas solo descuentan stock (consumo por receta)
       // (comercial: material asignado al registrar un vehículo)
       allow update: if hasAny(['almacen'])
-        || (hasAny(['taller', 'mecanica', 'planchado', 'pintura', 'comercial'])
+        || (hasAny(['taller', 'mecanica', 'planchado', 'pintura', 'comercial', 'tecnico'])
             && soloCambia(['stock', 'actualizadoEn']));
     }
 
     match /movimientosAlmacen/{id} {
       allow read: if canRead();
       allow create: if hasAny(['almacen'])
-        || (hasAny(['taller', 'mecanica', 'planchado', 'pintura', 'comercial'])
+        || (hasAny(['taller', 'mecanica', 'planchado', 'pintura', 'comercial', 'tecnico'])
             && request.resource.data.tipo == 'SALIDA');
       // el historial no se edita ni se borra
       allow update, delete: if false;
@@ -186,8 +213,82 @@ service cloud.firestore {
     }
 
     // ======================
+    // PRODUCCIÓN: destajos y retrabajos
+    // ======================
+    function esDueno() {
+      return isActive() && roles().hasAny(['dueno', 'superadmin']);
+    }
+
+    match /destajos/{id} {
+      // gestión y jefe de taller ven todo; el trabajador solo lo suyo
+      allow read: if hasAny(['taller', 'calidad', 'finanzas'])
+        || (isActive() && resource.data.trabajadorUid == request.auth.uid);
+      // el dueño autoriza y paga
+      allow create, update: if esDueno();
+      // jefe de taller / administración valorizan: nunca tocan pagos
+      allow create: if hasAny(['taller'])
+        && request.resource.data.estado == 'EN_CURSO'
+        && request.resource.data.pagos.size() == 0
+        && request.resource.data.valorizacion is number
+        && request.resource.data.retencion is number
+        && request.resource.data.retencion <= request.resource.data.valorizacion;
+      allow update: if hasAny(['taller', 'calidad'])
+        && resource.data.estado in ['EN_CURSO', 'POR_AUTORIZAR', 'ANULADO']
+        && request.resource.data.estado in ['EN_CURSO', 'POR_AUTORIZAR', 'ANULADO']
+        && request.resource.data.pagos.size() == 0
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['pagos', 'pagadoTotal', 'retencionEstado']);
+      // reprocesos de un destajo ya pagado (la retención cubre la garantía)
+      allow update: if hasAny(['taller', 'calidad'])
+        && soloCambia(['reprocesos', 'actualizadoEn']);
+      allow delete: if false;
+    }
+
+    match /retrabajos/{id} {
+      allow read: if hasAny(['taller', 'calidad', 'finanzas'])
+        || (isActive() && resource.data.responsableUid == request.auth.uid);
+      allow create: if hasAny(['taller', 'calidad'])
+        && request.resource.data.estado == 'ABIERTO'
+        && request.resource.data.motivo is string;
+      allow update: if hasAny(['taller', 'calidad'])
+        && soloCambia(['estado', 'corregidoEn', 'horasAdicionales', 'costoEstimado']);
+      allow delete: if false;
+    }
+
+    // ======================
     // CAJA: egresos manuales (los ingresos son los pagos de las órdenes)
     // ======================
+    // Costos adicionales de una orden (mano de obra de planilla, repuestos,
+    // terceros). No se borran: se anulan con motivo.
+    match /costosOrden/{id} {
+      // Mano de obra de planilla de una etapa (id fijo ..._PLANILLA): la define a mano
+      // el jefe de taller o finanzas; nunca se marca pagada ni se borra.
+      function esPlanilla() {
+        return id.matches('.*_PLANILLA$')
+          && request.resource.data.origen == 'PLANILLA'
+          && request.resource.data.tipo == 'MANO_OBRA'
+          && request.resource.data.pagado == false
+          && request.resource.data.monto is number
+          && request.resource.data.monto >= 0
+          && request.resource.data.porUid == request.auth.uid;
+      }
+      allow read: if hasAny(['finanzas'])
+        || (hasAny(['taller']) && (resource == null || resource.data.origen == 'PLANILLA'));
+      allow create, update: if hasAny(['finanzas', 'taller']) && esPlanilla();
+      allow create: if hasAny(['finanzas'])
+        && request.resource.data.monto is number
+        && request.resource.data.monto > 0
+        && request.resource.data.concepto is string
+        && request.resource.data.anulado == false
+        && request.resource.data.porUid == request.auth.uid;
+      allow update: if hasAny(['finanzas'])
+        && resource.data.anulado == false
+        && request.resource.data.anulado == true
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['anulado', 'motivoAnulacion', 'anuladoPorUid', 'anuladoPorNombre', 'anuladoEn']);
+      allow delete: if false;
+    }
+
     match /egresos/{id} {
       allow read: if hasAny(['finanzas']);
       allow create: if hasAny(['finanzas'])
@@ -211,6 +312,34 @@ service cloud.firestore {
         && request.resource.data.mensaje is string
         && request.resource.data.mensaje.size() < 500;
       allow update, delete: if false;
+    }
+
+    // ======================
+    // ASISTENTE IA: historial por usuario. Solo lo escribe el servidor
+    // (/api/asistente con Admin SDK); nadie puede editarlo ni borrarlo.
+    // Lo lee su dueño; el superadmin puede auditarlo.
+    // ======================
+    match /conversacionesIA/{convId} {
+      allow read: if isActive()
+        && (resource.data.uid == request.auth.uid || isSuper());
+      allow write: if false;
+
+      match /mensajes/{msgId} {
+        allow read: if isActive()
+          && (get(/databases/$(database)/documents/conversacionesIA/$(convId)).data.uid == request.auth.uid
+              || isSuper());
+        allow write: if false;
+      }
+      // estado interno del modelo: solo servidor
+      match /privado/{doc} {
+        allow read, write: if false;
+      }
+    }
+
+    match /accionesIA/{id} {
+      allow read: if isActive()
+        && (resource.data.uid == request.auth.uid || isSuper());
+      allow write: if false;
     }
 
     // ======================

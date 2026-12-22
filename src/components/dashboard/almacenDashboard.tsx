@@ -79,7 +79,7 @@ const dialogCls = "bg-zinc-950 border border-white/10 text-white sm:max-w-md";
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[11px] text-white/50">{label}</span>
+      <span className="text-[11px] text-white/65">{label}</span>
       {children}
     </label>
   );
@@ -141,7 +141,7 @@ function MaterialDialog({
       <DialogContent className={dialogCls}>
         <DialogHeader>
           <DialogTitle>{editando ? "Editar material" : "Nuevo material"}</DialogTitle>
-          <DialogDescription className="text-white/50">
+          <DialogDescription className="text-white/65">
             {editando ? "El stock se modifica con ingresos o ajustes." : "Registra un insumo del almacén."}
           </DialogDescription>
         </DialogHeader>
@@ -273,7 +273,7 @@ function MovimientoDialog({
               </>
             )}
           </DialogTitle>
-          <DialogDescription className="text-white/50">
+          <DialogDescription className="text-white/65">
             {modo === "ENTRADA"
               ? "Suma stock al material y queda registrado en movimientos."
               : "Corrige el stock con lo contado físicamente."}
@@ -329,9 +329,9 @@ function MovimientoDialog({
           </Field>
 
           {mat && nuevo != null && (
-            <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3 rv-fade-in">
+            <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3 rv-fade-in">
               <div className="flex justify-between text-xs mb-2">
-                <span className="text-white/50">
+                <span className="text-white/65">
                   {fmtCant(mat.stock)} → <span className="text-white font-semibold">{fmtCant(nuevo)}</span> {mat.unidad}
                 </span>
                 <span className={cn("px-1.5 rounded border text-[10px]", NIVEL[nivelStock({ stock: nuevo, stockMinimo: mat.stockMinimo })].cls)}>
@@ -385,7 +385,7 @@ function MaterialCard({
   return (
     <div
       className={cn(
-        "relative rounded-2xl border bg-white/[0.035] p-4 flex flex-col gap-3 rv-fade-up rv-lift",
+        "relative rounded-2xl border bg-white/[0.055] p-4 flex flex-col gap-3 rv-fade-up rv-lift",
         nivel === "OK" ? "border-white/10" : "border-current/30",
         !m.activo && "opacity-50",
       )}
@@ -394,7 +394,7 @@ function MaterialCard({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-medium text-white truncate">{m.nombre}</p>
-          <p className="text-[11px] text-white/40 truncate">
+          <p className="text-[11px] text-white/60 truncate">
             {m.categoria}
             {m.codigo ? ` · ${m.codigo}` : ""}
           </p>
@@ -407,9 +407,9 @@ function MaterialCard({
 
       <div className="flex items-end justify-between">
         <p className="text-2xl font-semibold text-white tabular-nums leading-none">
-          {fmtCant(m.stock)} <span className="text-xs font-normal text-white/40">{m.unidad}</span>
+          {fmtCant(m.stock)} <span className="text-xs font-normal text-white/60">{m.unidad}</span>
         </p>
-        <p className="text-[10px] text-white/40 text-right">
+        <p className="text-[10px] text-white/60 text-right">
           mín. {fmtCant(m.stockMinimo)}
           <br />
           {formatoSoles(m.stock * m.costoUnitario)}
@@ -496,9 +496,9 @@ function RecetasTab({ canWrite }: { canWrite: boolean }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4">
       {/* lista de servicios */}
-      <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-2 flex flex-col gap-1 max-h-[60vh] overflow-y-auto rv-scroll">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.045] p-2 flex flex-col gap-1 max-h-[60vh] overflow-y-auto rv-scroll">
         <div className="relative p-1">
-          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" />
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/50" />
           <input className={cn(inputCls, "pl-8 h-8 text-xs")} placeholder="Buscar servicio" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
         </div>
         {lista.map((s, i) => (
@@ -508,7 +508,7 @@ function RecetasTab({ canWrite }: { canWrite: boolean }) {
             onClick={() => seleccionar(s.id)}
             className={cn(
               "text-left rounded-xl px-3 py-2.5 transition-colors rv-fade-up",
-              s.id === selId ? "bg-white/10" : "hover:bg-white/5",
+              s.id === selId ? "bg-white/10" : "hover:bg-white/[0.07]",
             )}
             style={stagger(i, 25)}
           >
@@ -521,7 +521,7 @@ function RecetasTab({ canWrite }: { canWrite: boolean }) {
               )}
             </div>
             <div className="mt-1">
-              {s.area ? <AreaChip area={s.area} /> : <span className="text-[10px] text-white/30">Sin área</span>}
+              {s.area ? <AreaChip area={s.area} /> : <span className="text-[10px] text-white/50">Sin área</span>}
             </div>
           </button>
         ))}
@@ -529,14 +529,14 @@ function RecetasTab({ canWrite }: { canWrite: boolean }) {
 
       {/* editor */}
       {sel ? (
-        <div key={sel.id} className="rounded-2xl border border-white/10 bg-white/[0.025] p-5 flex flex-col gap-4 rv-fade-in">
+        <div key={sel.id} className="rounded-2xl border border-white/10 bg-white/[0.045] p-5 flex flex-col gap-4 rv-fade-in">
           <div>
             <p className="text-lg font-semibold text-white">{sel.nombre}</p>
-            <p className="text-xs text-white/40">Precio base {formatoSoles(sel.precioBase)}</p>
+            <p className="text-xs text-white/60">Precio base {formatoSoles(sel.precioBase)}</p>
           </div>
 
           <div>
-            <p className="text-[11px] text-white/50 mb-1.5">Área que ejecuta el servicio</p>
+            <p className="text-[11px] text-white/65 mb-1.5">Área que ejecuta el servicio</p>
             <div className="flex flex-wrap gap-1.5">
               {AREAS.map((a) => (
                 <button
@@ -546,7 +546,7 @@ function RecetasTab({ canWrite }: { canWrite: boolean }) {
                   onClick={() => setArea(area === a ? "" : a)}
                   className={cn(
                     "px-3 h-8 rounded-lg border text-xs transition active:scale-95",
-                    area === a ? "font-medium" : "border-white/10 text-white/50 hover:text-white",
+                    area === a ? "font-medium" : "border-white/10 text-white/65 hover:text-white",
                   )}
                   style={
                     area === a
@@ -567,8 +567,8 @@ function RecetasTab({ canWrite }: { canWrite: boolean }) {
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[11px] text-white/50">Materiales por cada unidad del servicio</p>
-              <p className="text-[11px] text-white/50">
+              <p className="text-[11px] text-white/65">Materiales por cada unidad del servicio</p>
+              <p className="text-[11px] text-white/65">
                 Costo materiales: <span className="text-white">{formatoSoles(costo)}</span>
                 {sel.precioBase > 0 && (
                   <span className={cn("ml-1.5", costo / sel.precioBase > 0.5 ? "text-amber-300" : "text-emerald-300")}>
@@ -580,7 +580,7 @@ function RecetasTab({ canWrite }: { canWrite: boolean }) {
 
             <div className="flex flex-col gap-2">
               {receta.length === 0 && (
-                <p className="text-xs text-white/30 py-3 text-center border border-dashed border-white/10 rounded-xl">
+                <p className="text-xs text-white/50 py-3 text-center border border-dashed border-white/10 rounded-xl">
                   Aún no hay materiales en esta receta
                 </p>
               )}
@@ -621,11 +621,11 @@ function RecetasTab({ canWrite }: { canWrite: boolean }) {
                         )
                       }
                     />
-                    <span className="w-12 text-xs text-white/40">{m?.unidad ?? ""}</span>
+                    <span className="w-12 text-xs text-white/60">{m?.unidad ?? ""}</span>
                     {canWrite && (
                       <button
                         type="button"
-                        className="p-2 rounded-lg text-white/40 hover:text-rose-300 hover:bg-rose-500/10"
+                        className="p-2 rounded-lg text-white/60 hover:text-rose-300 hover:bg-rose-500/10"
                         onClick={() => setReceta((rs) => rs.filter((_, j) => j !== i))}
                         aria-label="Quitar"
                       >
@@ -648,12 +648,12 @@ function RecetasTab({ canWrite }: { canWrite: boolean }) {
               </button>
             )}
             {materiales.length === 0 && (
-              <p className="text-[11px] text-white/40 mt-2">Primero registra materiales en Inventario.</p>
+              <p className="text-[11px] text-white/60 mt-2">Primero registra materiales en Inventario.</p>
             )}
           </div>
 
           {canWrite && (
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/5">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/[0.08]">
               {msg && <span className={cn("text-xs rv-pop", msg.ok ? "text-emerald-300" : "text-rose-300")}>{msg.text}</span>}
               <button type="button" className={btnPrimary} disabled={!cambios || busy} onClick={guardar}>
                 {busy ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Guardar receta
@@ -688,10 +688,10 @@ function MovimientosTab() {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <div className="relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
           <input className={cn(inputCls, "pl-8 w-60")} placeholder="Material, OT, proveedor…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5">
+        <div className="flex rounded-lg border border-white/10 bg-white/[0.07] p-0.5">
           {(["TODOS", "ENTRADA", "SALIDA", "AJUSTE"] as const).map((t) => (
             <button
               key={t}
@@ -699,7 +699,7 @@ function MovimientosTab() {
               onClick={() => setTipo(t)}
               className={cn(
                 "px-3 h-8 rounded-md text-xs transition-colors",
-                tipo === t ? "bg-white text-black font-medium" : "text-white/60 hover:text-white",
+                tipo === t ? "bg-white text-black font-medium" : "text-white/75 hover:text-white",
               )}
             >
               {t === "TODOS" ? "Todos" : TIPO_MOV[t].label}
@@ -718,7 +718,7 @@ function MovimientosTab() {
             return (
               <div
                 key={m.id}
-                className="flex items-center gap-3 px-4 py-3 border-b border-white/5 last:border-0 bg-white/[0.02] hover:bg-white/[0.05] transition-colors rv-fade-up"
+                className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.08] last:border-0 bg-white/[0.04] hover:bg-white/[0.05] transition-colors rv-fade-up"
                 style={stagger(i, 20, 400)}
               >
                 <span className="size-9 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: `${t.hex}22`, color: t.hex }}>
@@ -730,7 +730,7 @@ function MovimientosTab() {
                     {m.ordenNumero && <span className="ml-2 text-[11px] text-emerald-400">{m.ordenNumero}</span>}
                     {m.area && <AreaChip area={m.area} className="ml-2 align-middle" />}
                   </p>
-                  <p className="text-[11px] text-white/40 truncate">
+                  <p className="text-[11px] text-white/60 truncate">
                     {t.label}
                     {m.proveedor ? ` · ${m.proveedor}` : ""}
                     {m.documento ? ` · ${m.documento}` : ""}
@@ -743,7 +743,7 @@ function MovimientosTab() {
                     {m.cantidad >= 0 ? "+" : ""}
                     {fmtCant(m.cantidad)} {m.unidad}
                   </p>
-                  <p className="text-[10px] text-white/35" title={m.fecha ? format(m.fecha, "dd/MM/yyyy HH:mm") : ""}>
+                  <p className="text-[10px] text-white/55" title={m.fecha ? format(m.fecha, "dd/MM/yyyy HH:mm") : ""}>
                     queda {fmtCant(m.stockResultante)} ·{" "}
                     {m.fecha ? formatDistanceToNow(m.fecha, { addSuffix: true, locale: es }) : ""}
                   </p>
@@ -802,9 +802,9 @@ export default function AlmacenDashboard() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 rv-fade-up">
         <div>
           <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <Warehouse size={22} className="text-emerald-400" /> Almacén
+            <Warehouse size={22} className="text-brand-300" /> Almacén
           </h1>
-          <p className="text-sm text-white/50">Stock, ingresos de mercadería y consumo por servicio</p>
+          <p className="text-sm text-white/65">Stock, ingresos de mercadería y consumo por servicio</p>
         </div>
         {canWrite && (
           <div className="flex gap-2">
@@ -889,11 +889,11 @@ export default function AlmacenDashboard() {
             onClick={() => setTab(t.id)}
             className={cn(
               "relative inline-flex items-center gap-2 px-4 h-10 text-sm transition-colors",
-              tab === t.id ? "text-white" : "text-white/50 hover:text-white/80",
+              tab === t.id ? "text-white" : "text-white/65 hover:text-white/85",
             )}
           >
             <t.icon size={15} /> {t.label}
-            {tab === t.id && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-emerald-400 rv-grow-x" />}
+            {tab === t.id && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-brand-400 rv-grow-x" />}
           </button>
         ))}
       </div>
@@ -902,7 +902,7 @@ export default function AlmacenDashboard() {
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
               <input className={cn(inputCls, "pl-8 w-60")} placeholder="Buscar material" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             <select className={cn(selectCls, "w-48")} value={cat} onChange={(e) => setCat(e.target.value)}>
@@ -918,7 +918,7 @@ export default function AlmacenDashboard() {
               onClick={() => setSoloAlertas((v) => !v)}
               className={cn(
                 "inline-flex items-center gap-2 h-9 px-3 rounded-lg border text-xs transition-colors",
-                soloAlertas ? "bg-orange-500/20 border-orange-500/40 text-orange-200" : "bg-white/5 border-white/10 text-white/70",
+                soloAlertas ? "bg-orange-500/20 border-orange-500/40 text-orange-200" : "bg-white/[0.07] border-white/10 text-white/80",
               )}
             >
               <TriangleAlert size={14} /> Solo alertas
@@ -928,7 +928,7 @@ export default function AlmacenDashboard() {
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-40 rounded-2xl bg-white/[0.04] rv-breathe" />
+                <div key={i} className="h-40 rounded-2xl bg-white/[0.06] rv-breathe" />
               ))}
             </div>
           ) : lista.length === 0 ? (

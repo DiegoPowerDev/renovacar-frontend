@@ -27,7 +27,7 @@ const PUNTOS = [
 const ANIO = new Date().getFullYear();
 
 const campo =
-  "w-full h-11 rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-3 text-sm text-white placeholder:text-white/30 outline-none transition-colors focus:border-emerald-500/60 focus:bg-white/[0.06]";
+  "w-full h-11 rounded-xl border border-white/10 bg-white/[0.06] pl-10 pr-3 text-sm text-white placeholder:text-white/40 outline-none transition-colors focus:border-brand-400/60 focus:bg-white/[0.06]";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -62,7 +62,7 @@ export default function LoginPage() {
   return (
     <div className="relative min-h-dvh w-full grid lg:grid-cols-[1.1fr_1fr] bg-zinc-950 text-white overflow-y-auto">
       {/* Panel de marca */}
-      <section className="relative hidden lg:flex flex-col justify-between p-12 overflow-hidden border-r border-white/[0.06]">
+      <section className="relative hidden lg:flex flex-col justify-between p-12 overflow-hidden border-r border-white/[0.09]">
         <div
           aria-hidden
           className="absolute inset-0"
@@ -80,7 +80,7 @@ export default function LoginPage() {
           </div>
           <div>
             <p className="text-lg font-semibold tracking-tight">Renova Car Service</p>
-            <p className="text-sm text-white/45">Mecánica · Planchado · Pintura</p>
+            <p className="text-sm text-white/65">Mecánica · Planchado · Pintura</p>
           </div>
         </div>
 
@@ -88,24 +88,24 @@ export default function LoginPage() {
           <h1 className="text-4xl font-semibold tracking-tight leading-[1.1] rv-fade-up" style={{ animationDelay: "80ms" }}>
             Todo el taller,
             <br />
-            <span className="text-emerald-400">en una sola vista.</span>
+            <span className="bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">en una sola vista.</span>
           </h1>
           <ul className="mt-10 flex flex-col gap-5">
             {PUNTOS.map((p, i) => (
               <li key={p.titulo} className="flex gap-4 rv-fade-up" style={{ animationDelay: `${200 + i * 110}ms` }}>
-                <span className="size-10 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 text-emerald-400">
+                <span className="size-10 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 text-brand-300">
                   <p.icon size={18} />
                 </span>
                 <div>
                   <p className="text-sm font-medium">{p.titulo}</p>
-                  <p className="text-sm text-white/45">{p.texto}</p>
+                  <p className="text-sm text-white/65">{p.texto}</p>
                 </div>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="relative text-xs text-white/30">© {ANIO} Renova Car Service</p>
+        <p className="relative text-xs text-white/50">© {ANIO} Renova Car Service</p>
       </section>
 
       {/* Formulario */}
@@ -119,14 +119,14 @@ export default function LoginPage() {
 
           <div>
             <h2 className="text-2xl font-semibold tracking-tight">Bienvenido</h2>
-            <p className="text-sm text-white/50 mt-1">Ingresa con la cuenta que te dio el administrador.</p>
+            <p className="text-sm text-white/65 mt-1">Ingresa con la cuenta que te dio el administrador.</p>
           </div>
 
           <div className="flex flex-col gap-4">
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs text-white/60">Correo</span>
+              <span className="text-xs text-white/75">Correo</span>
               <span className="relative">
-                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/35" />
+                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/55" />
                 <input
                   type="email"
                   autoComplete="email"
@@ -141,9 +141,9 @@ export default function LoginPage() {
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs text-white/60">Contraseña</span>
+              <span className="text-xs text-white/75">Contraseña</span>
               <span className="relative">
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/35" />
+                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/55" />
                 <input
                   type={ver ? "text" : "password"}
                   autoComplete="current-password"
@@ -156,7 +156,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setVer((v) => !v)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-white/40 hover:text-white"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-white/60 hover:text-white"
                   aria-label={ver ? "Ocultar contraseña" : "Mostrar contraseña"}
                 >
                   {ver ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -174,7 +174,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={saving}
-            className="group h-11 rounded-xl bg-emerald-500 text-black text-sm font-semibold flex items-center justify-center gap-2 hover:bg-emerald-400 active:scale-[0.99] transition disabled:opacity-60"
+            className="group h-11 rounded-xl bg-brand-600 text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-brand-500 active:scale-[0.99] transition disabled:opacity-60"
           >
             {saving ? (
               <>

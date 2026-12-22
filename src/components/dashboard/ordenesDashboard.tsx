@@ -1,5 +1,6 @@
 "use client";
 
+import { ESTADO_OT_LABEL, METODO_PAGO_LABEL, estadoOT, metodoPago } from "@/lib/etiquetas";
 import { useEffect } from "react";
 import { useCatalogoStore } from "@/stores/useCatalogoStore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,9 +12,6 @@ import {
   type EstadoOT,
   type CrearOrdenInput,
   type CotizacionResumen,
-  type ResumenEtapasOT,
-  type EtapaProduccion,
-  type EstadoFinalOT,
   useOrdenesStore,
 } from "@/stores/useOrdenesStore";
 
@@ -51,6 +49,8 @@ import {
 import { formatDate } from "date-fns";
 import { useAuthStore } from "@/stores/useAuthStore";
 import FlujoTimeline from "@/components/flujo/FlujoTimeline";
+import ProduccionOrden from "@/components/flujo/ProduccionOrden";
+import FinanzasOrden from "@/components/flujo/FinanzasOrden";
 import { FlujoSegmentos, AreaChip } from "@/components/kit";
 import {
   AREAS,
@@ -114,15 +114,15 @@ function OrdenCard({
     <button
       type="button"
       onClick={() => onClick(data)}
-      className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-emerald-500/40 transition-all duration-200 text-left w-full"
+      className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/10 bg-white/[0.07] hover:bg-white/10 hover:border-brand-400/50 transition-all duration-200 text-left w-full"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-semibold text-emerald-400 tracking-wide text-sm">
+          <p className="font-semibold text-brand-300 tracking-wide text-sm">
             {data.numero}
           </p>
-          <div className="inline-flex items-center mt-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30">
-            <span className="font-bold text-emerald-400 tracking-wider text-xs">
+          <div className="inline-flex items-center mt-1.5 px-2 py-0.5 rounded-md bg-amber-400/10 border border-amber-400/30">
+            <span className="font-bold text-amber-300 tracking-wider text-xs">
               {data.placa}
             </span>
           </div>
@@ -134,25 +134,25 @@ function OrdenCard({
             color,
           }}
         >
-          {data.estado.replace(/_/g, " ")}
+          {estadoOT(data.estado)}
         </span>
       </div>
 
-      <div className="flex flex-col gap-2 text-sm text-white/70">
+      <div className="flex flex-col gap-2 text-sm text-white/80">
         <div className="flex items-center gap-2">
-          <User size={14} className="text-white/40 shrink-0" />
+          <User size={14} className="text-white/60 shrink-0" />
           <span className="truncate">
             {data.clienteNombre || "Sin cliente"}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <Car size={14} className="text-white/40 shrink-0" />
+          <Car size={14} className="text-white/60 shrink-0" />
           <span className="truncate">
             {[data.marca, data.modelo].filter(Boolean).join(" ") || "—"}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <Calendar size={14} className="text-white/40 shrink-0" />
+          <Calendar size={14} className="text-white/60 shrink-0" />
           <span>{fmtDate(data.fechaIngreso)}</span>
         </div>
       </div>
@@ -166,7 +166,7 @@ function OrdenCard({
       )}
       {data.estado !== "CANCELADA" && (
         <div>
-          <div className="flex justify-between text-[10px] text-white/40 mb-1">
+          <div className="flex justify-between text-[10px] text-white/60 mb-1">
             <span>Avance</span>
             <span className="tabular-nums">{resumenFlujo(data).progreso}%</span>
           </div>
@@ -175,14 +175,14 @@ function OrdenCard({
       )}
 
       <div className="flex items-center justify-between pt-3 border-t border-white/10 text-sm">
-        <div className="flex items-center gap-1.5 text-white/50">
+        <div className="flex items-center gap-1.5 text-white/65">
           <Banknote size={14} />
           <span className="text-xs">Total</span>
         </div>
         <div className="text-right">
           <p className="font-semibold text-white">{formatoSoles(data.total)}</p>
           {!(data.total > 0) ? (
-            <p className="text-[11px] text-white/40">Sin cotizar</p>
+            <p className="text-[11px] text-white/60">Sin cotizar</p>
           ) : data.saldoPendiente > 0 ? (
             <p className="text-[11px] text-rose-400">
               Saldo {formatoSoles(data.saldoPendiente)}
@@ -193,7 +193,7 @@ function OrdenCard({
         </div>
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 h-0.5 bg-emerald-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 rounded-b-2xl" />
+      <div className="absolute inset-x-0 bottom-0 h-0.5 bg-brand-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 rounded-b-2xl" />
     </button>
   );
 }
@@ -210,17 +210,8 @@ export default function OrdenesDashboard() {
     agregarItem,
     eliminarItem,
     registrarPago,
-    generarEtapas,
-    obtenerEtapas,
-    iniciarEtapa,
-    pausarEtapa,
-    terminarEtapa,
-    asignarResponsable,
     eliminarPago,
     obtenerResumenPagos,
-    registrarControlCalidad,
-    registrarEntrega,
-    obtenerEstadoFinal,
   } = useOrdenesStore();
   const { vehiculos } = useVehiculosStore();
   const { servicios } = useCatalogoStore();
@@ -230,9 +221,6 @@ export default function OrdenesDashboard() {
   const canOrdenes = can("ordenes.write");
   const canCotiz = can("cotizacion.write");
   const canPagos = can("pagos.write");
-  const canProd = can("produccion.write");
-  const canCalidad = can("calidad.write");
-  const canEntrega = can("entrega.write");
 
   const [search, setSearch] = useState("");
   const [filtroEstado, setFiltroEstado] = useState<string>("TODOS");
@@ -247,29 +235,6 @@ export default function OrdenesDashboard() {
   const [pagoComprobante, setPagoComprobante] = useState("");
   const [pagoObs, setPagoObs] = useState("");
   const [pagoError, setPagoError] = useState("");
-  //ETAPAS
-  const [resumenEtapas, setResumenEtapas] = useState<ResumenEtapasOT | null>(
-    null,
-  );
-  const [loadingEtapas, setLoadingEtapas] = useState(false);
-  const [tipoPlantilla, setTipoPlantilla] = useState("PINTURA");
-  const [responsableDraft, setResponsableDraft] = useState<
-    Record<string, string>
-  >({});
-  const [prodError, setProdError] = useState("");
-
-  const PLANTILLAS_UI = [
-    { value: "PINTURA", label: "Pintura" },
-    { value: "DETAILING", label: "Detailing" },
-    { value: "GENERAL", label: "General" },
-  ];
-
-  const COLOR_ETAPA: Record<string, string> = {
-    PENDIENTE: "#94a3b8",
-    EN_PROCESO: "#f59e0b",
-    PAUSADO: "#a78bfa",
-    TERMINADO: "#10b981",
-  };
 
   const METODOS = [
     "EFECTIVO",
@@ -308,23 +273,6 @@ export default function OrdenesDashboard() {
   const [itemCatalogoId, setItemCatalogoId] = useState("");
   const [itemError, setItemError] = useState("");
 
-  //ESTADO
-  const [estadoFinal, setEstadoFinal] = useState<EstadoFinalOT | null>(null);
-  const [loadingFinal, setLoadingFinal] = useState(false);
-
-  // QC
-  const [qcAprobado, setQcAprobado] = useState(true);
-  const [qcObs, setQcObs] = useState("");
-  const [qcInspector, setQcInspector] = useState("");
-  const [qcError, setQcError] = useState("");
-
-  // Entrega
-  const [entRecibidoPor, setEntRecibidoPor] = useState("");
-  const [entEntregadoPor, setEntEntregadoPor] = useState("");
-  const [entKm, setEntKm] = useState("");
-  const [entObs, setEntObs] = useState("");
-  const [entConformidad, setEntConformidad] = useState(true);
-  const [entError, setEntError] = useState("");
 
   const cargarCotizacion = async (numeroOT: string) => {
     try {
@@ -350,22 +298,6 @@ export default function OrdenesDashboard() {
     }
   };
 
-  const cargarEtapas = async (numeroOT: string) => {
-    try {
-      setLoadingEtapas(true);
-      setProdError("");
-      const r = await obtenerEtapas(numeroOT);
-      setResumenEtapas(r);
-    } catch (err: any) {
-      // si no hay etapas aún, no es error grave
-      setResumenEtapas(null);
-      if (!err?.message?.includes("no encontrada")) {
-        setProdError(err?.message || "Error al cargar etapas");
-      }
-    } finally {
-      setLoadingEtapas(false);
-    }
-  };
 
   const abrirDetalle = (ot: OrdenTrabajo) => {
     setSeleccionada(ot);
@@ -374,14 +306,10 @@ export default function OrdenesDashboard() {
     setTab("flujo");
     setCotizacion(null);
     setResumenPagos(null);
-    setResumenEtapas(null);
-    setProdError("");
     resetPagoForm();
     setOpenDetail(true);
     cargarCotizacion(ot.numero);
     cargarPagos(ot.numero);
-    cargarEtapas(ot.numero);
-    cargarEstadoFinal(ot.numero);
   };
 
   const resetPagoForm = () => {
@@ -586,139 +514,6 @@ export default function OrdenesDashboard() {
     }
   };
 
-  const onGenerarEtapas = async () => {
-    if (!seleccionada) return;
-    try {
-      setSaving(true);
-      setProdError("");
-      const r = await generarEtapas(seleccionada.numero, tipoPlantilla);
-      setResumenEtapas(r);
-    } catch (err: any) {
-      setProdError(err?.message || "No se pudieron generar las etapas");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const onIniciar = async (etapa: EtapaProduccion) => {
-    if (!seleccionada) return;
-    try {
-      setSaving(true);
-      setProdError("");
-      const resp = responsableDraft[etapa.id] || etapa.responsable || undefined;
-      await iniciarEtapa(seleccionada.numero, etapa.id, resp);
-      await cargarEtapas(seleccionada.numero);
-    } catch (err: any) {
-      setProdError(err?.message || "No se pudo iniciar");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const onPausar = async (etapa: EtapaProduccion) => {
-    if (!seleccionada) return;
-    try {
-      setSaving(true);
-      await pausarEtapa(seleccionada.numero, etapa.id);
-      await cargarEtapas(seleccionada.numero);
-    } catch (err: any) {
-      setProdError(err?.message || "No se pudo pausar");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const onTerminar = async (etapa: EtapaProduccion) => {
-    if (!seleccionada) return;
-    try {
-      setSaving(true);
-      await terminarEtapa(seleccionada.numero, etapa.id);
-      await cargarEtapas(seleccionada.numero);
-    } catch (err: any) {
-      setProdError(err?.message || "No se pudo terminar");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const onAsignar = async (etapa: EtapaProduccion) => {
-    if (!seleccionada) return;
-    const nombre = (responsableDraft[etapa.id] || "").trim();
-    if (!nombre) {
-      setProdError("Escribe un responsable");
-      return;
-    }
-    try {
-      setSaving(true);
-      await asignarResponsable(seleccionada.numero, etapa.id, nombre);
-      await cargarEtapas(seleccionada.numero);
-    } catch (err: any) {
-      setProdError(err?.message || "No se pudo asignar");
-    } finally {
-      setSaving(false);
-    }
-  };
-  const cargarEstadoFinal = async (numeroOT: string) => {
-    try {
-      setLoadingFinal(true);
-      const r = await obtenerEstadoFinal(numeroOT);
-      setEstadoFinal(r);
-      if (r.controlCalidad) {
-        setQcAprobado(r.controlCalidad.aprobado);
-        setQcObs(r.controlCalidad.observaciones || "");
-        setQcInspector(r.controlCalidad.inspector || "");
-      }
-    } catch {
-      setEstadoFinal(null);
-    } finally {
-      setLoadingFinal(false);
-    }
-  };
-
-  const onRegistrarQC = async () => {
-    if (!seleccionada) return;
-    try {
-      setSaving(true);
-      setQcError("");
-      const r = await registrarControlCalidad({
-        numeroOT: seleccionada.numero,
-        aprobado: qcAprobado,
-        observaciones: qcObs.trim() || undefined,
-        inspector: qcInspector.trim() || undefined,
-      });
-      setEstadoFinal(r);
-      await cargarEtapas(seleccionada.numero);
-    } catch (err: any) {
-      setQcError(err?.message || "No se pudo registrar el control de calidad");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const onRegistrarEntrega = async () => {
-    if (!seleccionada) return;
-    if (!entRecibidoPor.trim()) {
-      setEntError("Indica quién recibe el vehículo");
-      return;
-    }
-    try {
-      setSaving(true);
-      setEntError("");
-      const r = await registrarEntrega({
-        numeroOT: seleccionada.numero,
-        recibidoPor: entRecibidoPor.trim(),
-        entregadoPor: entEntregadoPor.trim() || undefined,
-        kilometraje: entKm ? Number(entKm) : undefined,
-        observaciones: entObs.trim() || undefined,
-        conformidad: entConformidad,
-      });
-      setEstadoFinal(r);
-    } catch (err: any) {
-      setEntError(err?.message || "No se pudo registrar la entrega");
-    } finally {
-      setSaving(false);
-    }
-  };
   useEffect(() => {
     if (!seleccionada) return;
     const fresh = ordenes.find((o) => o.id === seleccionada.id);
@@ -730,12 +525,8 @@ export default function OrdenesDashboard() {
     { value: "resumen", label: "Resumen", show: true },
     { value: "cotizacion", label: "Cotiz.", show: true }, // todos ven; escritura aparte
     { value: "pagos", label: "Pagos", show: canPagos },
-    { value: "produccion", label: "Prod.", show: true },
-    {
-      value: "entrega",
-      label: "QC / Entrega",
-      show: canCalidad || canEntrega || true, // true = todos ven estado; o solo canCalidad || canEntrega
-    },
+    { value: "produccion", label: "Producción", show: true },
+    { value: "finanzas", label: "Margen", show: can("finanzas.margen") },
   ].filter((t) => t.show);
 
   return (
@@ -743,14 +534,14 @@ export default function OrdenesDashboard() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400">
+          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-500/15 text-brand-300">
             <ClipboardList size={20} />
           </div>
           <div>
             <h1 className="text-xl font-semibold text-white">
               Órdenes de trabajo
             </h1>
-            <p className="text-sm text-white/50">
+            <p className="text-sm text-white/65">
               {dataFiltrada.length} de {ordenes.length} órdenes
             </p>
           </div>
@@ -758,19 +549,20 @@ export default function OrdenesDashboard() {
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <Select
+            items={{ TODOS: "Todos los estados", ...ESTADO_OT_LABEL }}
             value={filtroEstado}
             onValueChange={(value) => {
               if (value != null) setFiltroEstado(value);
             }}
           >
-            <SelectTrigger className="w-full sm:w-44 bg-white/5 border-white/10">
+            <SelectTrigger className="w-full sm:w-44 bg-white/[0.07] border-white/10">
               <SelectValue placeholder="Estado" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="TODOS">Todos los estados</SelectItem>
               {ESTADOS.map((e) => (
                 <SelectItem key={e} value={e}>
-                  {e}
+                  {estadoOT(e)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -779,10 +571,10 @@ export default function OrdenesDashboard() {
           <div className="relative w-full sm:w-64">
             <Search
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-white/60"
             />
             <Input
-              className="pl-9 bg-white/5 border-white/10 placeholder:text-white/30"
+              className="pl-9 bg-white/[0.07] border-white/10 placeholder:text-white/40"
               placeholder="OT, placa, cliente..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -791,7 +583,7 @@ export default function OrdenesDashboard() {
           {can("ordenes.write") && (
             <Button
               onClick={abrirCrear}
-              className="bg-emerald-600 hover:bg-emerald-500 shrink-0"
+              className="bg-brand-600 hover:bg-brand-500 text-white shrink-0"
             >
               <Plus size={16} className="mr-1.5" />
               Nueva OT
@@ -805,8 +597,8 @@ export default function OrdenesDashboard() {
         {dataFiltrada.length === 0 ? (
           <div className="flex items-center justify-center h-64">
             <div className="flex flex-col items-center gap-3 text-center">
-              <ClipboardList size={32} className="text-white/20" />
-              <p className="text-white/50 text-sm">
+              <ClipboardList size={32} className="text-white/35" />
+              <p className="text-white/65 text-sm">
                 {search || filtroEstado !== "TODOS"
                   ? "No hay órdenes con ese filtro"
                   : "No hay órdenes registradas"}
@@ -837,13 +629,13 @@ export default function OrdenesDashboard() {
         <DialogContent className="bg-zinc-900 md:top-2 border-white/10 text-white sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{seleccionada?.numero}</DialogTitle>
-            <DialogDescription className="text-white/50">
+            <DialogDescription className="text-white/65">
               {seleccionada?.placa} · {seleccionada?.clienteNombre || "—"}
             </DialogDescription>
           </DialogHeader>
           {seleccionada && (
             <Tabs value={tab} onValueChange={setTab} className="w-full">
-              <TabsList className="grid w-full bg-white/5 grid-rows-2 grid-cols-3">
+              <TabsList className="grid w-full bg-white/[0.07]" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
                 {tabs.map((t) => (
                   <TabsTrigger key={t.value} value={t.value}>
                     {t.label}
@@ -861,7 +653,7 @@ export default function OrdenesDashboard() {
               >
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-xs text-white/40 mb-1">Vehículo</p>
+                    <p className="text-xs text-white/60 mb-1">Vehículo</p>
                     <p className="text-white">
                       {[seleccionada.marca, seleccionada.modelo]
                         .filter(Boolean)
@@ -869,33 +661,33 @@ export default function OrdenesDashboard() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-white/40 mb-1">Ingreso</p>
+                    <p className="text-xs text-white/60 mb-1">Ingreso</p>
                     <p className="text-white">
                       {fmtDate(seleccionada.fechaIngreso, "dd/MM/yyyy HH:mm")}
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 rounded-xl bg-white/5 p-3">
+                <div className="grid grid-cols-3 gap-2 rounded-xl bg-white/[0.07] p-3">
                   <div>
-                    <p className="text-[10px] text-white/40">Total</p>
+                    <p className="text-[10px] text-white/60">Total</p>
                     <p className="font-medium text-white">
                       {formatoSoles(seleccionada.total)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-white/40">Pagado</p>
+                    <p className="text-[10px] text-white/60">Pagado</p>
                     <p className="font-medium text-emerald-400">
                       {formatoSoles(seleccionada.totalPagado)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-white/40">Saldo</p>
+                    <p className="text-[10px] text-white/60">Saldo</p>
                     <p
                       className={`font-medium ${
                         seleccionada.saldoPendiente > 0
                           ? "text-rose-400"
-                          : "text-white/50"
+                          : "text-white/65"
                       }`}
                     >
                       {formatoSoles(seleccionada.saldoPendiente)}
@@ -905,8 +697,8 @@ export default function OrdenesDashboard() {
 
                 {seleccionada.observaciones && (
                   <div>
-                    <p className="text-xs text-white/40 mb-1">Observaciones</p>
-                    <p className="text-white/80">
+                    <p className="text-xs text-white/60 mb-1">Observaciones</p>
+                    <p className="text-white/85">
                       {seleccionada.observaciones}
                     </p>
                   </div>
@@ -916,18 +708,19 @@ export default function OrdenesDashboard() {
                     <div className="space-y-2">
                       <Label>Estado OT</Label>
                       <Select
+                        items={ESTADO_OT_LABEL}
                         value={estadoEdit}
                         onValueChange={(v) =>
                           v != null && setEstadoEdit(v as EstadoOT)
                         }
                       >
-                        <SelectTrigger className="bg-white/5 border-white/10">
+                        <SelectTrigger className="bg-white/[0.07] border-white/10">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {ESTADOS.map((e) => (
                             <SelectItem key={e} value={e}>
-                              {e}
+                              {estadoOT(e)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -949,7 +742,7 @@ export default function OrdenesDashboard() {
                       <Button
                         onClick={guardarEstado}
                         disabled={saving || estadoEdit === seleccionada.estado}
-                        className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40"
+                        className="bg-brand-600 hover:bg-brand-500 text-white disabled:opacity-40"
                       >
                         {saving ? "Guardando..." : "Actualizar estado"}
                       </Button>
@@ -974,7 +767,7 @@ export default function OrdenesDashboard() {
                 className="flex flex-col gap-4 mt-4"
               >
                 {loadingCot ? (
-                  <p className="text-sm text-white/50 text-center py-6">
+                  <p className="text-sm text-white/65 text-center py-6">
                     Cargando ítems...
                   </p>
                 ) : (
@@ -982,20 +775,20 @@ export default function OrdenesDashboard() {
                     {/* Lista de ítems */}
                     <div className="space-y-2 max-h-48 overflow-y-auto">
                       {!cotizacion?.items?.length ? (
-                        <p className="text-sm text-white/40 text-center py-4">
+                        <p className="text-sm text-white/60 text-center py-4">
                           Sin ítems. Agrega un servicio.
                         </p>
                       ) : (
                         cotizacion.items.map((it: ItemCotizacion) => (
                           <div
                             key={it.id}
-                            className="flex items-start justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-sm"
+                            className="flex items-start justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.07] p-3 text-sm"
                           >
                             <div className="min-w-0">
                               <p className="font-medium text-white truncate">
                                 {it.nombre}
                               </p>
-                              <p className="text-xs text-white/40">
+                              <p className="text-xs text-white/60">
                                 {it.cantidad} ×{" "}
                                 {formatoSoles(it.precioUnitario)}
                                 {it.descuento > 0
@@ -1028,7 +821,7 @@ export default function OrdenesDashboard() {
                     {/* Totales cotización */}
                     {cotizacion && (
                       <div className="flex justify-between text-sm border-t border-white/10 pt-2">
-                        <span className="text-white/50">Total cotizado</span>
+                        <span className="text-white/65">Total cotizado</span>
                         <span className="font-semibold text-white">
                           {formatoSoles(cotizacion.total)}
                         </span>
@@ -1038,7 +831,7 @@ export default function OrdenesDashboard() {
                     {/* Form agregar */}
                     {canCotiz && (
                       <div className="space-y-3 rounded-xl border border-white/10 p-3">
-                        <p className="text-xs font-medium text-emerald-400 uppercase tracking-wide">
+                        <p className="text-xs font-medium text-brand-300 uppercase tracking-wide">
                           Agregar ítem
                         </p>
 
@@ -1046,6 +839,7 @@ export default function OrdenesDashboard() {
                           <div className="space-y-2">
                             <Label className="text-xs">Desde catálogo</Label>
                             <Select
+                              items={{ manual: "Manual", ...Object.fromEntries(servicios.map((s) => [s.id, s.nombre])) }}
                               value={itemCatalogoId || "manual"}
                               onValueChange={(v) => {
                                 if (v === "manual") {
@@ -1055,7 +849,7 @@ export default function OrdenesDashboard() {
                                 onPickCatalogo(v);
                               }}
                             >
-                              <SelectTrigger className="bg-white/5 border-white/10">
+                              <SelectTrigger className="bg-white/[0.07] border-white/10">
                                 <SelectValue placeholder="Elegir servicio..." />
                               </SelectTrigger>
                               <SelectContent>
@@ -1075,7 +869,7 @@ export default function OrdenesDashboard() {
                           <Input
                             value={itemNombre}
                             onChange={(e) => setItemNombre(e.target.value)}
-                            className="bg-white/5 border-white/10 h-9"
+                            className="bg-white/[0.07] border-white/10 h-9"
                           />
                         </div>
 
@@ -1087,7 +881,7 @@ export default function OrdenesDashboard() {
                               min="1"
                               value={itemCant}
                               onChange={(e) => setItemCant(e.target.value)}
-                              className="bg-white/5 border-white/10 h-9"
+                              className="bg-white/[0.07] border-white/10 h-9"
                             />
                           </div>
                           <div className="space-y-1">
@@ -1098,7 +892,7 @@ export default function OrdenesDashboard() {
                               step="0.01"
                               value={itemPrecio}
                               onChange={(e) => setItemPrecio(e.target.value)}
-                              className="bg-white/5 border-white/10 h-9"
+                              className="bg-white/[0.07] border-white/10 h-9"
                             />
                           </div>
                           <div className="space-y-1">
@@ -1109,7 +903,7 @@ export default function OrdenesDashboard() {
                               step="0.01"
                               value={itemDescmto}
                               onChange={(e) => setItemDescmto(e.target.value)}
-                              className="bg-white/5 border-white/10 h-9"
+                              className="bg-white/[0.07] border-white/10 h-9"
                             />
                           </div>
                         </div>
@@ -1122,7 +916,7 @@ export default function OrdenesDashboard() {
                             type="button"
                             onClick={guardarItem}
                             disabled={saving}
-                            className="w-full bg-emerald-600 hover:bg-emerald-500 h-9"
+                            className="w-full bg-brand-600 hover:bg-brand-500 text-white h-9"
                           >
                             <Plus size={14} className="mr-1.5" />
                             {saving ? "Agregando..." : "Agregar a la OT"}
@@ -1137,15 +931,15 @@ export default function OrdenesDashboard() {
               {/*PAGOS*/}
               <TabsContent value="pagos" className="flex flex-col gap-4 mt-4">
                 {loadingPagos ? (
-                  <p className="text-sm text-white/50 text-center py-6">
+                  <p className="text-sm text-white/65 text-center py-6">
                     Cargando pagos...
                   </p>
                 ) : (
                   <>
                     {/* Resumen montos */}
-                    <div className="grid grid-cols-3 gap-2 rounded-xl bg-white/5 p-3 text-sm">
+                    <div className="grid grid-cols-3 gap-2 rounded-xl bg-white/[0.07] p-3 text-sm">
                       <div>
-                        <p className="text-[10px] text-white/40">Total OT</p>
+                        <p className="text-[10px] text-white/60">Total OT</p>
                         <p className="font-medium text-white">
                           {formatoSoles(
                             resumenPagos?.total ?? seleccionada?.total ?? 0,
@@ -1153,7 +947,7 @@ export default function OrdenesDashboard() {
                         </p>
                       </div>
                       <div>
-                        <p className="text-[10px] text-white/40">Cobrado</p>
+                        <p className="text-[10px] text-white/60">Cobrado</p>
                         <p className="font-medium text-emerald-400">
                           {formatoSoles(
                             resumenPagos?.totalPagado ??
@@ -1163,14 +957,14 @@ export default function OrdenesDashboard() {
                         </p>
                       </div>
                       <div>
-                        <p className="text-[10px] text-white/40">Saldo</p>
+                        <p className="text-[10px] text-white/60">Saldo</p>
                         <p
                           className={`font-medium ${
                             (resumenPagos?.saldoPendiente ??
                               seleccionada?.saldoPendiente ??
                               0) > 0
                               ? "text-rose-400"
-                              : "text-white/50"
+                              : "text-white/65"
                           }`}
                         >
                           {formatoSoles(
@@ -1185,30 +979,30 @@ export default function OrdenesDashboard() {
                     {/* Historial de pagos */}
                     <div className="space-y-2 max-h-40 overflow-y-auto">
                       {!resumenPagos?.pagos?.length ? (
-                        <p className="text-sm text-white/40 text-center py-4">
+                        <p className="text-sm text-white/60 text-center py-4">
                           Aún no hay pagos registrados
                         </p>
                       ) : (
                         resumenPagos.pagos.map((p) => (
                           <div
                             key={p.id}
-                            className="flex items-start justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-sm"
+                            className="flex items-start justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.07] p-3 text-sm"
                           >
                             <div className="min-w-0">
                               <p className="font-medium text-white">
                                 {formatoSoles(p.monto)}
                                 <span className="ml-2 text-xs text-emerald-400/90 font-normal">
-                                  {p.metodo}
+                                  {metodoPago(p.metodo)}
                                 </span>
                               </p>
-                              <p className="text-xs text-white/40">
+                              <p className="text-xs text-white/60">
                                 {p.fecha
                                   ? fmtDate(p.fecha, "dd/MM/yyyy HH:mm")
                                   : "—"}
                                 {p.comprobante ? ` · ${p.comprobante}` : ""}
                               </p>
                               {p.observaciones && (
-                                <p className="text-xs text-white/50 mt-0.5 truncate">
+                                <p className="text-xs text-white/65 mt-0.5 truncate">
                                   {p.observaciones}
                                 </p>
                               )}
@@ -1230,7 +1024,7 @@ export default function OrdenesDashboard() {
 
                     {/* Form registrar pago */}
                     <div className="space-y-3 rounded-xl border border-white/10 p-3">
-                      <p className="text-xs font-medium text-emerald-400 uppercase tracking-wide">
+                      <p className="text-xs font-medium text-brand-300 uppercase tracking-wide">
                         Registrar pago
                       </p>
 
@@ -1244,24 +1038,25 @@ export default function OrdenesDashboard() {
                             value={pagoMonto}
                             onChange={(e) => setPagoMonto(e.target.value)}
                             placeholder="100.00"
-                            className="bg-white/5 border-white/10 h-9"
+                            className="bg-white/[0.07] border-white/10 h-9"
                           />
                         </div>
                         <div className="space-y-1">
                           <Label className="text-xs">Método *</Label>
                           <Select
+                            items={METODO_PAGO_LABEL}
                             value={pagoMetodo}
                             onValueChange={(value) => {
                               if (value != null) setPagoMetodo(value);
                             }}
                           >
-                            <SelectTrigger className="bg-white/5 border-white/10 h-9">
+                            <SelectTrigger className="bg-white/[0.07] border-white/10 h-9">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                               {METODOS.map((m) => (
                                 <SelectItem key={m} value={m}>
-                                  {m}
+                                  {metodoPago(m)}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -1275,7 +1070,7 @@ export default function OrdenesDashboard() {
                           value={pagoComprobante}
                           onChange={(e) => setPagoComprobante(e.target.value)}
                           placeholder="OP-123 / Nro operación"
-                          className="bg-white/5 border-white/10 h-9"
+                          className="bg-white/[0.07] border-white/10 h-9"
                         />
                       </div>
 
@@ -1285,7 +1080,7 @@ export default function OrdenesDashboard() {
                           value={pagoObs}
                           onChange={(e) => setPagoObs(e.target.value)}
                           placeholder="Ej. Adelanto del 50%"
-                          className="bg-white/5 border-white/10 h-9"
+                          className="bg-white/[0.07] border-white/10 h-9"
                         />
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           {["Adelanto", "Pago parcial", "Cancelación del saldo"].map((t) => (
@@ -1293,7 +1088,7 @@ export default function OrdenesDashboard() {
                               key={t}
                               type="button"
                               onClick={() => setPagoObs(t)}
-                              className="text-[10px] px-2 py-1 rounded-md border border-white/10 bg-white/5 text-white/60 hover:text-white hover:bg-white/10 transition"
+                              className="text-[10px] px-2 py-1 rounded-md border border-white/10 bg-white/[0.07] text-white/75 hover:text-white hover:bg-white/10 transition"
                             >
                               {t}
                             </button>
@@ -1311,7 +1106,7 @@ export default function OrdenesDashboard() {
                             </button>
                           )}
                         </div>
-                        <p className="text-[10px] text-white/35">
+                        <p className="text-[10px] text-white/55">
                           La foto del comprobante se podrá adjuntar cuando se habilite el almacenamiento de archivos.
                         </p>
                       </div>
@@ -1324,7 +1119,7 @@ export default function OrdenesDashboard() {
                         type="button"
                         onClick={guardarPago}
                         disabled={saving}
-                        className="w-full bg-emerald-600 hover:bg-emerald-500 h-9"
+                        className="w-full bg-brand-600 hover:bg-brand-500 text-white h-9"
                       >
                         <Plus size={14} className="mr-1.5" />
                         {saving ? "Registrando..." : "Registrar pago"}
@@ -1334,459 +1129,15 @@ export default function OrdenesDashboard() {
                 )}
               </TabsContent>
 
-              <TabsContent
-                value="produccion"
-                className="flex flex-col gap-4 mt-4"
-              >
-                {loadingEtapas ? (
-                  <p className="text-sm text-white/50 text-center py-6">
-                    Cargando etapas...
-                  </p>
-                ) : (
-                  <>
-                    {!resumenEtapas?.etapas?.length ? (
-                      canProd ? (
-                        <div className="space-y-3 rounded-xl border border-white/10 p-4">
-                          <p className="text-sm text-white/60">
-                            Esta OT aún no tiene etapas de producción.
-                          </p>
-                          <div className="space-y-2">
-                            <Label className="text-xs">Plantilla</Label>
-                            <Select
-                              value={tipoPlantilla}
-                              onValueChange={(value) => {
-                                if (value != null) setTipoPlantilla(value);
-                              }}
-                            >
-                              <SelectTrigger className="bg-white/5 border-white/10">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {PLANTILLAS_UI.map((p) => (
-                                  <SelectItem key={p.value} value={p.value}>
-                                    {p.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <Button
-                            onClick={onGenerarEtapas}
-                            disabled={saving}
-                            className="w-full bg-emerald-600 hover:bg-emerald-500"
-                          >
-                            {saving ? "Generando..." : "Generar etapas"}
-                          </Button>
-                        </div>
-                      ) : (
-                        <p className="text-sm text-white/50 text-center py-6">
-                          Sin etapas aún.
-                        </p>
-                      )
-                    ) : (
-                      <>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-white/50">
-                            {
-                              resumenEtapas.etapas.filter(
-                                (e) => e.estado === "TERMINADO",
-                              ).length
-                            }{" "}
-                            / {resumenEtapas.etapas.length} terminadas
-                          </span>
-                          <span className="text-xs text-white/40">
-                            OT: {resumenEtapas.estadoOT}
-                          </span>
-                        </div>
-
-                        <div className="space-y-2 max-h-72 overflow-y-auto">
-                          {resumenEtapas.etapas.map((etapa) => {
-                            const color =
-                              COLOR_ETAPA[etapa.estado] || "#94a3b8";
-                            return (
-                              <div
-                                key={etapa.id}
-                                className="rounded-xl border border-white/10 bg-white/5 p-3 space-y-2"
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="min-w-0">
-                                    <p className="text-sm font-medium text-white">
-                                      <span className="text-white/40 mr-1.5">
-                                        {etapa.secuencia}.
-                                      </span>
-                                      {etapa.nombre}
-                                    </p>
-                                    <p className="text-xs text-white/40 mt-0.5">
-                                      {etapa.responsable
-                                        ? `Resp: ${etapa.responsable}`
-                                        : "Sin responsable"}
-                                    </p>
-                                  </div>
-                                  <span
-                                    className="text-[10px] px-2 py-0.5 rounded-md shrink-0 font-medium"
-                                    style={{
-                                      backgroundColor: `${color}22`,
-                                      color,
-                                    }}
-                                  >
-                                    {etapa.estado}
-                                  </span>
-                                </div>
-
-                                {canProd && etapa.estado !== "TERMINADO" && (
-                                  <div className="flex gap-2">
-                                    <Input
-                                      value={
-                                        responsableDraft[etapa.id] ??
-                                        etapa.responsable ??
-                                        ""
-                                      }
-                                      onChange={(e) =>
-                                        setResponsableDraft((d) => ({
-                                          ...d,
-                                          [etapa.id]: e.target.value,
-                                        }))
-                                      }
-                                      placeholder="Responsable"
-                                      className="bg-white/5 border-white/10 h-8 text-xs"
-                                    />
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="outline"
-                                      className="h-8 border-white/10 text-white/70 shrink-0"
-                                      disabled={saving}
-                                      onClick={() => onAsignar(etapa)}
-                                    >
-                                      Asignar
-                                    </Button>
-                                  </div>
-                                )}
-
-                                {canProd && etapa.estado !== "TERMINADO" && (
-                                  <div className="flex flex-wrap gap-2">
-                                    {(etapa.estado === "PENDIENTE" ||
-                                      etapa.estado === "PAUSADO") && (
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        className="h-8 bg-amber-600 hover:bg-amber-500"
-                                        disabled={saving}
-                                        onClick={() => onIniciar(etapa)}
-                                      >
-                                        Iniciar
-                                      </Button>
-                                    )}
-                                    {etapa.estado === "EN_PROCESO" && (
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-8 border-violet-500/30 text-violet-300"
-                                        disabled={saving}
-                                        onClick={() => onPausar(etapa)}
-                                      >
-                                        Pausar
-                                      </Button>
-                                    )}
-                                    {(etapa.estado === "EN_PROCESO" ||
-                                      etapa.estado === "PAUSADO" ||
-                                      etapa.estado === "PENDIENTE") && (
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        className="h-8 bg-emerald-600 hover:bg-emerald-500"
-                                        disabled={saving}
-                                        onClick={() => onTerminar(etapa)}
-                                      >
-                                        Terminar
-                                      </Button>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-
-                    {prodError && (
-                      <p className="text-xs text-rose-400">{prodError}</p>
-                    )}
-                  </>
-                )}
+              <TabsContent value="produccion" className="mt-4">
+                <ProduccionOrden ordenId={seleccionada.id} />
               </TabsContent>
 
-              <TabsContent value="entrega" className="flex flex-col gap-5 mt-4">
-                {loadingFinal ? (
-                  <p className="text-sm text-white/50 text-center py-6">
-                    Cargando...
-                  </p>
-                ) : (
-                  <>
-                    {estadoFinal && (
-                      <div className="grid grid-cols-2 gap-2 rounded-xl bg-white/5 p-3 text-xs">
-                        <div>
-                          <p className="text-white/40">Estado OT</p>
-                          <p className="font-medium text-white">
-                            {estadoFinal.estado}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-white/40">Etapas</p>
-                          <p className="font-medium text-white">
-                            {estadoFinal.etapasCompletadas}/
-                            {estadoFinal.totalEtapas}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-white/40">Saldo</p>
-                          <p
-                            className={`font-medium ${
-                              estadoFinal.saldoPendiente > 0
-                                ? "text-rose-400"
-                                : "text-emerald-400"
-                            }`}
-                          >
-                            {formatoSoles(estadoFinal.saldoPendiente)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-white/40">QC</p>
-                          <p className="font-medium text-white">
-                            {estadoFinal.controlCalidad
-                              ? estadoFinal.controlCalidad.aprobado
-                                ? "Aprobado"
-                                : "Rechazado"
-                              : "Pendiente"}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* CONTROL DE CALIDAD */}
-                    {canCalidad ? (
-                      <div className="space-y-3 rounded-xl border border-white/10 p-3">
-                        <p className="text-xs font-medium text-emerald-400 uppercase tracking-wide">
-                          Control de calidad
-                        </p>
-
-                        {estadoFinal?.controlCalidad && (
-                          <p className="text-xs text-white/50">
-                            Último registro:{" "}
-                            {estadoFinal.controlCalidad.aprobado ? (
-                              <span className="text-emerald-400">Aprobado</span>
-                            ) : (
-                              <span className="text-rose-400">Rechazado</span>
-                            )}
-                            {estadoFinal.controlCalidad.inspector
-                              ? ` · ${estadoFinal.controlCalidad.inspector}`
-                              : ""}
-                          </p>
-                        )}
-
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={qcAprobado ? "default" : "outline"}
-                            className={
-                              qcAprobado
-                                ? "bg-emerald-600 hover:bg-emerald-500"
-                                : "border-white/10 text-white/60"
-                            }
-                            onClick={() => setQcAprobado(true)}
-                          >
-                            Aprobar
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={!qcAprobado ? "default" : "outline"}
-                            className={
-                              !qcAprobado
-                                ? "bg-rose-600 hover:bg-rose-500"
-                                : "border-white/10 text-white/60"
-                            }
-                            onClick={() => setQcAprobado(false)}
-                          >
-                            Rechazar
-                          </Button>
-                        </div>
-
-                        <div className="space-y-1">
-                          <Label className="text-xs">Inspector</Label>
-                          <Input
-                            value={qcInspector}
-                            onChange={(e) => setQcInspector(e.target.value)}
-                            placeholder="Nombre de quien revisa"
-                            className="bg-white/5 border-white/10 h-9"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <Label className="text-xs">Observaciones</Label>
-                          <Input
-                            value={qcObs}
-                            onChange={(e) => setQcObs(e.target.value)}
-                            placeholder="Detalle de la inspección"
-                            className="bg-white/5 border-white/10 h-9"
-                          />
-                        </div>
-
-                        {qcError && (
-                          <p className="text-xs text-rose-400">{qcError}</p>
-                        )}
-
-                        <Button
-                          type="button"
-                          onClick={onRegistrarQC}
-                          disabled={saving}
-                          className="w-full bg-emerald-600 hover:bg-emerald-500 h-9"
-                        >
-                          {saving
-                            ? "Guardando..."
-                            : "Registrar control de calidad"}
-                        </Button>
-
-                        <p className="text-[11px] text-white/30">
-                          Requiere todas las etapas en TERMINADO. Si rechazas,
-                          la OT vuelve a EN_PROCESO.
-                        </p>
-                      </div>
-                    ) : (
-                      estadoFinal?.controlCalidad && (
-                        <div className="rounded-xl border border-white/10 p-3 text-sm text-white/60">
-                          QC:{" "}
-                          {estadoFinal.controlCalidad.aprobado ? (
-                            <span className="text-emerald-400">Aprobado</span>
-                          ) : (
-                            <span className="text-rose-400">Rechazado</span>
-                          )}
-                          {estadoFinal.controlCalidad.inspector
-                            ? ` · ${estadoFinal.controlCalidad.inspector}`
-                            : ""}
-                        </div>
-                      )
-                    )}
-
-                    {/* ENTREGA */}
-                    <div className="space-y-3 rounded-xl border border-white/10 p-3">
-                      <p className="text-xs font-medium text-emerald-400 uppercase tracking-wide">
-                        Entrega al cliente
-                      </p>
-
-                      {estadoFinal?.entrega ? (
-                        <div className="text-sm space-y-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-3">
-                          <p className="text-emerald-400 font-medium">
-                            Ya entregado
-                          </p>
-                          <p className="text-white/70 text-xs">
-                            Recibió: {estadoFinal.entrega.recibidoPor || "—"}
-                          </p>
-                          <p className="text-white/70 text-xs">
-                            Entregó: {estadoFinal.entrega.entregadoPor || "—"}
-                          </p>
-                          {estadoFinal.entrega.fecha && (
-                            <p className="text-white/40 text-xs">
-                              {fmtDate(
-                                estadoFinal.entrega.fecha,
-                                "dd/MM/yyyy HH:mm",
-                              )}
-                            </p>
-                          )}
-                        </div>
-                      ) : canEntrega ? (
-                        <>
-                          <div className="space-y-1">
-                            <Label className="text-xs">
-                              Recibido por{" "}
-                              <span className="text-rose-400">*</span>
-                            </Label>
-                            <Input
-                              value={entRecibidoPor}
-                              onChange={(e) =>
-                                setEntRecibidoPor(e.target.value)
-                              }
-                              placeholder="Nombre de quien retira"
-                              className="bg-white/5 border-white/10 h-9"
-                            />
-                          </div>
-
-                          <div className="space-y-1">
-                            <Label className="text-xs">Entregado por</Label>
-                            <Input
-                              value={entEntregadoPor}
-                              onChange={(e) =>
-                                setEntEntregadoPor(e.target.value)
-                              }
-                              placeholder="Personal de Renova"
-                              className="bg-white/5 border-white/10 h-9"
-                            />
-                          </div>
-
-                          <div className="space-y-1">
-                            <Label className="text-xs">
-                              Kilometraje salida
-                            </Label>
-                            <Input
-                              type="number"
-                              value={entKm}
-                              onChange={(e) => setEntKm(e.target.value)}
-                              placeholder="45200"
-                              className="bg-white/5 border-white/10 h-9"
-                            />
-                          </div>
-
-                          <div className="space-y-1">
-                            <Label className="text-xs">Observaciones</Label>
-                            <Input
-                              value={entObs}
-                              onChange={(e) => setEntObs(e.target.value)}
-                              className="bg-white/5 border-white/10 h-9"
-                            />
-                          </div>
-
-                          <label className="flex items-center gap-2 text-sm text-white/70 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={entConformidad}
-                              onChange={(e) =>
-                                setEntConformidad(e.target.checked)
-                              }
-                              className="rounded border-white/20"
-                            />
-                            Cliente conforme / firma recibida
-                          </label>
-
-                          {entError && (
-                            <p className="text-xs text-rose-400">{entError}</p>
-                          )}
-
-                          <Button
-                            type="button"
-                            onClick={onRegistrarEntrega}
-                            disabled={saving}
-                            className="w-full bg-emerald-600 hover:bg-emerald-500 h-9"
-                          >
-                            {saving ? "Registrando..." : "Confirmar entrega"}
-                          </Button>
-
-                          <p className="text-[11px] text-white/30">
-                            Requiere QC aprobado y saldo en 0. La OT pasa a
-                            ENTREGADO.
-                          </p>
-                        </>
-                      ) : (
-                        <p className="text-sm text-white/50">
-                          Pendiente de entrega.
-                        </p>
-                      )}
-                    </div>
-                  </>
-                )}
-              </TabsContent>
+              {can("finanzas.margen") && (
+                <TabsContent value="finanzas" className="mt-4">
+                  <FinanzasOrden ordenId={seleccionada.id} />
+                </TabsContent>
+              )}
             </Tabs>
           )}
         </DialogContent>
@@ -1797,7 +1148,7 @@ export default function OrdenesDashboard() {
         <DialogContent className="bg-zinc-900 border-white/10 text-white sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Nueva orden de trabajo</DialogTitle>
-            <DialogDescription className="text-white/50">
+            <DialogDescription className="text-white/65">
               La OT se crea a partir de una placa registrada
             </DialogDescription>
           </DialogHeader>
@@ -1815,11 +1166,11 @@ export default function OrdenesDashboard() {
                   setPlacaCreate(v);
                 }}
                 placeholder="ABC-123"
-                className="bg-white/5 border-white/10 font-semibold tracking-wider"
+                className="bg-white/[0.07] border-white/10 font-semibold tracking-wider"
               />
               <div className="max-h-36 overflow-y-auto rounded-lg border border-white/10 p-1 space-y-1">
                 {placasFiltradas.length === 0 ? (
-                  <p className="text-xs text-white/40 p-2 text-center">
+                  <p className="text-xs text-white/60 p-2 text-center">
                     No hay vehículos. Registra uno primero.
                   </p>
                 ) : (
@@ -1834,13 +1185,13 @@ export default function OrdenesDashboard() {
                       className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors ${
                         placaCreate === v.placa
                           ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                          : "hover:bg-white/5 text-white/80"
+                          : "hover:bg-white/[0.07] text-white/85"
                       }`}
                     >
                       <span className="font-semibold tracking-wide">
                         {v.placa}
                       </span>
-                      <span className="text-white/40 ml-2 text-xs">
+                      <span className="text-white/60 ml-2 text-xs">
                         {v.marca} {v.modelo}
                         {v.clienteNombre ? ` · ${v.clienteNombre}` : ""}
                       </span>
@@ -1865,7 +1216,7 @@ export default function OrdenesDashboard() {
                         )
                       }
                       className={`px-3 h-8 rounded-lg border text-xs transition active:scale-95 ${
-                        on ? "font-medium" : "border-white/10 text-white/50 hover:text-white"
+                        on ? "font-medium" : "border-white/10 text-white/65 hover:text-white"
                       }`}
                       style={
                         on
@@ -1883,7 +1234,7 @@ export default function OrdenesDashboard() {
                   );
                 })}
               </div>
-              <p className="text-[11px] text-white/40">
+              <p className="text-[11px] text-white/60">
                 Puede ser solo planchado, solo pintura o ambos. Se puede cambiar después en la pestaña Flujo.
               </p>
             </div>
@@ -1895,7 +1246,7 @@ export default function OrdenesDashboard() {
                 value={kmCreate}
                 onChange={(e) => setKmCreate(e.target.value)}
                 placeholder="45000"
-                className="bg-white/5 border-white/10"
+                className="bg-white/[0.07] border-white/10"
               />
             </div>
 
@@ -1905,7 +1256,7 @@ export default function OrdenesDashboard() {
                 value={obsCreate}
                 onChange={(e) => setObsCreate(e.target.value)}
                 placeholder="Rayón lateral, etc."
-                className="bg-white/5 border-white/10"
+                className="bg-white/[0.07] border-white/10"
               />
             </div>
 
@@ -1927,7 +1278,7 @@ export default function OrdenesDashboard() {
             <Button
               onClick={guardarNueva}
               disabled={saving}
-              className="bg-emerald-600 hover:bg-emerald-500"
+              className="bg-brand-600 hover:bg-brand-500 text-white"
             >
               {saving ? "Creando..." : "Crear OT"}
             </Button>

@@ -228,8 +228,9 @@ export function PlacaBadge({ placa, className }: { placa: string; className?: st
 }
 
 const ESTADO_ESTILO: Record<EstadoPaso, string> = {
-  PENDIENTE: "bg-white/5 text-white/50 border-white/10",
+  PENDIENTE: "bg-white/[0.07] text-white/65 border-white/10",
   EN_PROCESO: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+  TERMINADO: "bg-sky-500/15 text-sky-300 border-sky-500/30",
   APROBADO: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
   OBSERVADO: "bg-rose-500/15 text-rose-300 border-rose-500/30",
 };
@@ -258,7 +259,9 @@ export function AreaChip({
       ? "#10b981"
       : estado === "EN_PROCESO"
         ? "#fbbf24"
-        : estado === "OBSERVADO"
+        : estado === "TERMINADO"
+          ? "#38bdf8"
+          : estado === "OBSERVADO"
           ? "#f43f5e"
           : "rgb(255 255 255 / 0.3)";
   return (
@@ -311,7 +314,7 @@ export function KpiTile({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cn(
-        "relative overflow-hidden text-left rounded-2xl border border-white/10 bg-white/[0.04] p-4 rv-fade-up",
+        "relative overflow-hidden text-left rounded-2xl border border-white/10 bg-white/[0.06] p-4 rv-fade-up",
         onClick && "rv-lift hover:border-white/25 hover:bg-white/[0.07] cursor-pointer",
       )}
       style={stagger(index, 70)}
@@ -328,11 +331,11 @@ export function KpiTile({
       />
       <div className="relative flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs text-white/50">{label}</p>
+          <p className="text-xs text-white/65">{label}</p>
           <p className="text-2xl font-semibold text-white mt-1">
             <AnimatedNumber value={value} format={format} />
           </p>
-          {hint && <div className="text-[11px] text-white/40 mt-1">{hint}</div>}
+          {hint && <div className="text-[11px] text-white/60 mt-1">{hint}</div>}
         </div>
         <div
           className="flex items-center justify-center size-10 rounded-xl shrink-0"
@@ -391,22 +394,22 @@ export function SidePanel({
 export function Empty({ icon, title, hint }: { icon: ReactNode; title: string; hint?: string }) {
   return (
     <div className="flex flex-col items-center justify-center text-center py-10 px-4 rv-fade-in">
-      <div className="size-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/40 mb-3">
+      <div className="size-12 rounded-2xl bg-white/[0.07] border border-white/10 flex items-center justify-center text-white/60 mb-3">
         {icon}
       </div>
-      <p className="text-sm text-white/70">{title}</p>
-      {hint && <p className="text-xs text-white/40 mt-1 max-w-xs">{hint}</p>}
+      <p className="text-sm text-white/80">{title}</p>
+      {hint && <p className="text-xs text-white/60 mt-1 max-w-xs">{hint}</p>}
     </div>
   );
 }
 
 /** Estilos comunes de formularios oscuros */
 export const inputCls =
-  "w-full h-9 rounded-lg border border-white/10 bg-white/5 px-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-emerald-500/50 focus:bg-white/[0.07] transition-colors";
+  "w-full h-9 rounded-lg border border-white/10 bg-white/[0.07] px-3 text-sm text-white placeholder:text-white/40 outline-none focus:border-brand-400/70 focus:bg-white/[0.07] transition-colors";
 export const selectCls = cn(inputCls, "appearance-none pr-8 [&>option]:bg-zinc-900");
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-emerald-500 text-black text-sm font-semibold hover:bg-emerald-400 active:scale-[0.98] transition disabled:opacity-40 disabled:pointer-events-none";
+  "inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-500 active:scale-[0.98] transition disabled:opacity-40 disabled:pointer-events-none";
 export const btnGhost =
-  "inline-flex items-center justify-center gap-2 h-9 px-3 rounded-lg border border-white/10 bg-white/5 text-white/80 text-sm hover:bg-white/10 hover:text-white active:scale-[0.98] transition disabled:opacity-40 disabled:pointer-events-none";
+  "inline-flex items-center justify-center gap-2 h-9 px-3 rounded-lg border border-white/10 bg-white/[0.07] text-white/85 text-sm hover:bg-white/10 hover:text-white active:scale-[0.98] transition disabled:opacity-40 disabled:pointer-events-none";
 export const btnDanger =
   "inline-flex items-center justify-center gap-2 h-9 px-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 text-sm hover:bg-rose-500/20 active:scale-[0.98] transition disabled:opacity-40 disabled:pointer-events-none";

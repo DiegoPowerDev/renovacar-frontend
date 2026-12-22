@@ -20,6 +20,18 @@ import { db } from "@/firebase/config";
 import type { Area, ConsumoMaterial } from "@/lib/flujo";
 import { AREA_LABEL } from "@/lib/flujo";
 import { actorActual, registrarActividad } from "@/lib/actividad";
+import { auditar, cambio, diferencias } from "@/lib/auditoria";
+
+const CAMPOS_MATERIAL = {
+  nombre: "Nombre",
+  codigo: "Código",
+  categoria: "Categoría",
+  unidad: "Unidad",
+  stock: "Stock",
+  stockMinimo: "Stock mínimo",
+  costoUnitario: "Costo unitario (S/)",
+  activo: "Activo",
+};
 
 // ======================
 // TYPES
@@ -347,7 +359,7 @@ export const useAlmacenStore = create<AlmacenState>((set, get) => ({
     const stockInicial = Math.max(0, Number(data.stockInicial) || 0);
     const actor = actorActual();
 
-    const ref = await addDoc(collection(db, COL_MAT), {
+    const nuevo = {
       nombre: data.nombre.trim(),
       codigo: data.codigo?.trim() || null,
       categoria: data.categoria?.trim() || "General",
@@ -356,8 +368,18 @@ export const useAlmacenStore = create<AlmacenState>((set, get) => ({
       stockMinimo: Number(data.stockMinimo) || 0,
       costoUnitario: Number(data.costoUnitario) || 0,
       activo: true,
+    };
+    const ref = await addDoc(collection(db, COL_MAT), {
+      ...nuevo,
       creadoEn: serverTimestamp(),
       actualizadoEn: serverTimestamp(),
+    });
+    auditar({
+      entidad: "MATERIAL",
+      accion: "CREAR",
+      entidadId: ref.id,
+      titulo: `Material creado: ${nuevo.nombre}`,
+      cambios: diferencias({}, nuevo, CAMPOS_MATERIAL),
     });
 
     if (stockInicial > 0) {
@@ -389,7 +411,15 @@ export const useAlmacenStore = create<AlmacenState>((set, get) => ({
     if (data.stockMinimo !== undefined) payload.stockMinimo = Math.max(0, Number(data.stockMinimo) || 0);
     if (data.costoUnitario !== undefined) payload.costoUnitario = Math.max(0, Number(data.costoUnitario) || 0);
     if (data.activo !== undefined) payload.activo = data.activo;
+    const previo = get().materiales.find((m) => m.id === id);
     await updateDoc(doc(db, COL_MAT, id), payload);
+    auditar({
+      entidad: "MATERIAL",
+      accion: "EDITAR",
+      entidadId: id,
+      titulo: `Material editado: ${(payload.nombre as string) ?? previo?.nombre ?? id}`,
+      cambios: diferencias(previo as unknown as Record<string, unknown>, payload, CAMPOS_MATERIAL),
+    });
   },
 
   registrarEntrada: async (data) => {
@@ -428,9 +458,21 @@ export const useAlmacenStore = create<AlmacenState>((set, get) => ({
         porUid: actor.uid,
         fecha: serverTimestamp(),
       });
-      return mat;
+      return { ...mat, nuevoStock, costo };
     });
 
+    auditar({
+      entidad: "MATERIAL",
+      accion: "CREAR",
+      entidadId: m.id,
+      titulo: `Ingreso de ${cantidad} ${m.unidad} de ${m.nombre}`,
+      cambios: [
+        cambio("Stock", m.stock, m.nuevoStock),
+        ...(m.costo !== m.costoUnitario ? [cambio("Costo unitario (S/)", m.costoUnitario, m.costo)] : []),
+        ...(data.proveedor?.trim() ? [cambio("Proveedor", null, data.proveedor.trim())] : []),
+        ...(data.documento?.trim() ? [cambio("Documento", null, data.documento.trim())] : []),
+      ],
+    });
     registrarActividad({
       tipo: "ALMACEN",
       mensaje: `Ingreso de ${cantidad} ${m.unidad} de ${m.nombre}`,
@@ -443,12 +485,12 @@ export const useAlmacenStore = create<AlmacenState>((set, get) => ({
     const actor = actorActual();
     const ref = doc(db, COL_MAT, materialId);
 
-    await runTransaction(db, async (tx) => {
+    const ajuste = await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists()) throw new Error("Material no encontrado");
       const mat = mapMaterial(snap.id, snap.data() as Record<string, unknown>);
       const diferencia = redondear(stockReal - mat.stock);
-      if (diferencia === 0) return;
+      if (diferencia === 0) return null;
       tx.update(ref, { stock: redondear(stockReal), actualizadoEn: serverTimestamp() });
       tx.set(doc(collection(db, COL_MOV)), {
         tipo: "AJUSTE",
@@ -462,7 +504,20 @@ export const useAlmacenStore = create<AlmacenState>((set, get) => ({
         porUid: actor.uid,
         fecha: serverTimestamp(),
       });
+      return { mat, diferencia };
     });
+    if (ajuste) {
+      auditar({
+        entidad: "MATERIAL",
+        accion: "AJUSTE",
+        entidadId: materialId,
+        titulo: `Ajuste de stock de ${ajuste.mat.nombre} (${ajuste.diferencia > 0 ? "+" : ""}${ajuste.diferencia} ${ajuste.mat.unidad})`,
+        cambios: [
+          cambio("Stock", ajuste.mat.stock, redondear(stockReal)),
+          cambio("Motivo", null, nota?.trim() || "Ajuste por inventario físico"),
+        ],
+      });
+    }
   },
 }));
 
@@ -561,6 +616,22 @@ export async function salidaManual(input: SalidaManualInput) {
   });
 
   const resumen = detalle.map((d) => `${d.cantidad} ${d.material.unidad} ${d.material.nombre}`).join(", ");
+  auditar({
+    entidad: input.tecnico ? "ENTREGA_MATERIAL" : "MATERIAL",
+    accion: "ENTREGAR",
+    entidadId: input.tecnico?.uid ?? input.placa ?? null,
+    ordenNumero: input.ordenNumero ?? null,
+    placa: input.placa ?? null,
+    titulo: input.tecnico
+      ? `Material entregado a ${input.tecnico.nombre}`
+      : `Material asignado${input.placa ? ` al vehículo ${input.placa}` : ""}`,
+    cambios: [
+      ...detalle.map((d) =>
+        cambio(`${d.material.nombre} (${d.material.unidad})`, `stock ${d.material.stock}`, `−${d.cantidad} → stock ${d.stockResultante}`),
+      ),
+      ...(input.nota?.trim() ? [cambio("Nota", null, input.nota.trim())] : []),
+    ],
+  });
   registrarActividad({
     tipo: "ALMACEN",
     mensaje: input.tecnico

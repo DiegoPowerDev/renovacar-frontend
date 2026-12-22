@@ -18,6 +18,17 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "@/firebase/config";
+import { auditar, diferencias } from "@/lib/auditoria";
+
+const CAMPOS_VEHICULO = {
+  placa: "Placa",
+  marca: "Marca",
+  modelo: "Modelo",
+  anio: "Año",
+  color: "Color",
+  vin: "VIN",
+  clienteNombre: "Cliente",
+};
 import type { Cliente } from "@/stores/useClientesStore";
 
 // ======================
@@ -58,6 +69,8 @@ export type VehiculoCreateInput = {
 
 export type VehiculoUpdateInput = {
   placa?: string;
+  /** cambiar de dueño (cliente existente) */
+  clienteId?: string;
   marca?: string;
   modelo?: string;
   anio?: number;
@@ -343,6 +356,14 @@ export const useVehiculosStore = create<VehiculosState>((set, get) => ({
     };
 
     await setDoc(ref, payload);
+    auditar({
+      entidad: "VEHICULO",
+      accion: "CREAR",
+      entidadId: placa,
+      placa,
+      titulo: `Vehículo registrado: ${payload.marca} ${payload.modelo}`,
+      cambios: diferencias({}, payload, CAMPOS_VEHICULO),
+    });
     const snap = await getDoc(ref);
     const v = mapVehiculo(ref.id, snap.data() as Record<string, unknown>);
     const cliente = await getClienteDoc(clienteId);
@@ -379,6 +400,21 @@ export const useVehiculosStore = create<VehiculosState>((set, get) => ({
     if (data.color !== undefined) payload.color = data.color?.trim() || null;
     if (data.vin !== undefined) payload.vin = data.vin?.trim() || null;
     if (data.placa !== undefined) payload.placa = nuevaPlaca;
+    if (data.clienteId !== undefined) {
+      const c = await getClienteDoc(data.clienteId);
+      if (!c) throw new Error("El cliente indicado no existe");
+      payload.clienteId = c.id;
+      payload.clienteNombre = c.nombre;
+    }
+
+    auditar({
+      entidad: "VEHICULO",
+      accion: "EDITAR",
+      entidadId: nuevaPlaca,
+      placa: nuevaPlaca,
+      titulo: `Vehículo editado: ${(payload.marca as string) ?? prev.marca} ${(payload.modelo as string) ?? prev.modelo}`,
+      cambios: diferencias(prev, payload, CAMPOS_VEHICULO),
+    });
 
     // Si cambió la placa, hay que recrear el doc (el id es la placa)
     if (nuevaPlaca !== id) {
@@ -437,6 +473,15 @@ export const useVehiculosStore = create<VehiculosState>((set, get) => ({
     }
 
     await deleteDoc(ref);
+    const prevDel = snap.data();
+    auditar({
+      entidad: "VEHICULO",
+      accion: "ELIMINAR",
+      entidadId: placa,
+      placa,
+      titulo: `Vehículo eliminado: ${prevDel.marca ?? ""} ${prevDel.modelo ?? ""}`.trim(),
+      cambios: diferencias(prevDel, Object.fromEntries(Object.keys(CAMPOS_VEHICULO).map((k) => [k, null])), CAMPOS_VEHICULO),
+    });
   },
 
   historialCompleto: async (placa) => {

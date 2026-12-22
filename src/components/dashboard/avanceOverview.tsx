@@ -41,16 +41,7 @@ import {
 } from "@/components/kit";
 import { PASO_ICON } from "@/components/flujo/pasoMeta";
 
-const ETAPAS: PasoId[] = [
-  "RECEPCION",
-  "COTIZACION",
-  "MECANICA",
-  "PLANCHADO",
-  "PINTURA",
-  "CALIDAD",
-  "PAGO",
-  "ENTREGA",
-];
+const ETAPAS: PasoId[] = ["RECEPCION", "COTIZACION", ...AREAS, "CALIDAD", "PAGO", "ENTREGA"];
 
 /** Resumen visual del avance del taller (pensado para gerencia) */
 export default function AvanceOverview() {
@@ -80,7 +71,7 @@ export default function AvanceOverview() {
       return {
         area: a,
         total: conArea.length,
-        enProceso: est.filter((e) => e === "EN_PROCESO").length,
+        enProceso: est.filter((e) => e === "EN_PROCESO" || e === "TERMINADO").length,
         pendientes: est.filter((e) => e === "PENDIENTE").length,
         observadas: est.filter((e) => e === "OBSERVADO").length,
         aprobadas: est.filter((e) => e === "APROBADO").length,
@@ -129,13 +120,13 @@ export default function AvanceOverview() {
             <span className="text-3xl font-semibold text-white">
               <AnimatedNumber value={d.avance} />%
             </span>
-            <span className="text-[10px] text-white/50">avance</span>
+            <span className="text-[10px] text-white/65">avance</span>
           </ProgressRing>
           <div className="min-w-0">
-            <p className="text-xs text-white/50 flex items-center gap-1.5">
+            <p className="text-xs text-white/65 flex items-center gap-1.5">
               <LiveDot /> Avance promedio del taller
             </p>
-            <p className="text-sm text-white/80 mt-2 leading-relaxed">
+            <p className="text-sm text-white/85 mt-2 leading-relaxed">
               <span className="text-white font-semibold">
                 <AnimatedNumber value={d.activas} />
               </span>{" "}
@@ -148,7 +139,7 @@ export default function AvanceOverview() {
             <button
               type="button"
               onClick={() => setSection("tablero")}
-              className="mt-3 inline-flex items-center gap-1.5 text-xs text-emerald-300 hover:text-emerald-200 group"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs text-brand-300 hover:text-brand-200 group"
             >
               Ver tablero
               <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
@@ -196,10 +187,10 @@ export default function AvanceOverview() {
 
       {/* Fila 2: embudo por etapa + carga por área */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <div className="lg:col-span-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5 rv-fade-up" style={stagger(2, 80)}>
+        <div className="lg:col-span-3 rounded-2xl border border-white/10 bg-white/[0.05] p-5 rv-fade-up" style={stagger(2, 80)}>
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm font-medium text-white">¿Dónde está cada vehículo?</p>
-            <p className="text-[11px] text-white/40">órdenes activas por etapa</p>
+            <p className="text-[11px] text-white/60">órdenes activas por etapa</p>
           </div>
           <div className="flex flex-col gap-2.5">
             {ETAPAS.map((e, i) => {
@@ -213,11 +204,11 @@ export default function AvanceOverview() {
                   onClick={() => setSection("tablero")}
                   className="group grid grid-cols-[110px_1fr_32px] items-center gap-3 text-left"
                 >
-                  <span className="flex items-center gap-2 text-xs text-white/70 group-hover:text-white transition-colors">
+                  <span className="flex items-center gap-2 text-xs text-white/80 group-hover:text-white transition-colors">
                     <Icon size={14} style={{ color: cfg.hex }} />
                     {e === "ENTREGA" ? "Por entregar" : cfg.label}
                   </span>
-                  <div className="h-6 rounded-lg bg-white/[0.04] overflow-hidden">
+                  <div className="h-6 rounded-lg bg-white/[0.06] overflow-hidden">
                     <div
                       className="h-full rounded-lg origin-left rv-grow-x group-hover:brightness-125 transition-[filter]"
                       style={{
@@ -237,10 +228,10 @@ export default function AvanceOverview() {
           </div>
         </div>
 
-        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-white/[0.03] p-5 rv-fade-up" style={stagger(3, 80)}>
+        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-white/[0.05] p-5 rv-fade-up" style={stagger(3, 80)}>
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm font-medium text-white flex items-center gap-2">
-              <Wrench size={15} className="text-white/50" /> Carga por área
+              <Wrench size={15} className="text-white/65" /> Carga por área
             </p>
           </div>
           <div className="flex flex-col gap-4">
@@ -257,7 +248,7 @@ export default function AvanceOverview() {
                       </span>
                       {AREA_LABEL[a.area]}
                     </span>
-                    <span className="text-xs text-white/50 tabular-nums">
+                    <span className="text-xs text-white/65 tabular-nums">
                       <span className="text-white font-semibold">{pendientesTot}</span> por terminar
                     </span>
                   </div>
@@ -266,7 +257,7 @@ export default function AvanceOverview() {
                     color={cfg.hex}
                     shimmer={a.enProceso > 0}
                   />
-                  <div className="flex gap-3 mt-1.5 text-[10px] text-white/45">
+                  <div className="flex gap-3 mt-1.5 text-[10px] text-white/65">
                     <span>
                       <span className="text-amber-300">●</span> {a.enProceso} en curso
                     </span>
@@ -285,12 +276,12 @@ export default function AvanceOverview() {
 
       {/* Fila 3: atrasadas, stock, actividad */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 rv-fade-up" style={stagger(4, 80)}>
+        <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-5 rv-fade-up" style={stagger(4, 80)}>
           <p className="text-sm font-medium text-white flex items-center gap-2 mb-3">
             <AlertTriangle size={15} className="text-rose-300" /> Atrasadas
           </p>
           {d.atrasadas.length === 0 ? (
-            <p className="text-xs text-white/40 py-4 text-center">Ninguna orden pasó su fecha prometida 👌</p>
+            <p className="text-xs text-white/60 py-4 text-center">Ninguna orden pasó su fecha prometida 👌</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {d.atrasadas.slice(0, 5).map((o, i) => {
@@ -304,7 +295,7 @@ export default function AvanceOverview() {
                         venció {formatDistanceToNow(o.fechaPrometida!, { addSuffix: true, locale: es })}
                       </p>
                     </div>
-                    <span className="text-xs text-white/60 tabular-nums">{r.progreso}%</span>
+                    <span className="text-xs text-white/75 tabular-nums">{r.progreso}%</span>
                   </li>
                 );
               })}
@@ -312,19 +303,19 @@ export default function AvanceOverview() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 rv-fade-up" style={stagger(5, 80)}>
+        <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-5 rv-fade-up" style={stagger(5, 80)}>
           <div className="flex items-center justify-between mb-3">
             <p className="text-sm font-medium text-white flex items-center gap-2">
               <Package size={15} className="text-orange-300" /> Stock por reponer
             </p>
             {can("almacen.view") && (
-              <button type="button" onClick={() => setSection("almacén")} className="text-[11px] text-emerald-300 hover:text-emerald-200">
+              <button type="button" onClick={() => setSection("almacén")} className="text-[11px] text-brand-300 hover:text-brand-200">
                 Ir a almacén →
               </button>
             )}
           </div>
           {alertasStock.length === 0 ? (
-            <p className="text-xs text-white/40 py-4 text-center">Almacén en niveles normales ✓</p>
+            <p className="text-xs text-white/60 py-4 text-center">Almacén en niveles normales ✓</p>
           ) : (
             <ul className="flex flex-col gap-2.5">
               {alertasStock.slice(0, 5).map((m, i) => {
@@ -337,7 +328,7 @@ export default function AvanceOverview() {
                         {nivel !== "BAJO" && <TriangleAlert size={11} style={{ color: hex }} />}
                         {m.nombre}
                       </span>
-                      <span className="text-white/50 tabular-nums shrink-0">
+                      <span className="text-white/65 tabular-nums shrink-0">
                         {m.stock} / {m.stockMinimo} {m.unidad}
                       </span>
                     </div>
@@ -349,13 +340,13 @@ export default function AvanceOverview() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 rv-fade-up" style={stagger(6, 80)}>
+        <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-5 rv-fade-up" style={stagger(6, 80)}>
           <p className="text-sm font-medium text-white flex items-center gap-2 mb-3">
             <Activity size={15} className="text-emerald-300" /> Actividad en vivo
             <LiveDot className="ml-auto" />
           </p>
           {actividad.length === 0 ? (
-            <p className="text-xs text-white/40 py-4 text-center">Aún no hay actividad registrada</p>
+            <p className="text-xs text-white/60 py-4 text-center">Aún no hay actividad registrada</p>
           ) : (
             <ul className="flex flex-col max-h-64 overflow-y-auto rv-scroll -mr-2 pr-2">
               {actividad.slice(0, 15).map((a, i) => (
@@ -371,7 +362,7 @@ export default function AvanceOverview() {
                     {a.placa && <span className="font-mono font-semibold text-white mr-1">{a.placa}</span>}
                     {a.mensaje}
                   </p>
-                  <p className="text-[10px] text-white/35 mt-0.5">
+                  <p className="text-[10px] text-white/55 mt-0.5">
                     {a.porNombre} · {a.fecha ? formatDistanceToNow(a.fecha, { addSuffix: true, locale: es }) : ""}
                   </p>
                 </li>

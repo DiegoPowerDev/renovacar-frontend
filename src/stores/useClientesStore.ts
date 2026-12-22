@@ -16,6 +16,15 @@ import {
   Unsubscribe,
 } from "firebase/firestore";
 import { db } from "@/firebase/config";
+import { auditar, diferencias } from "@/lib/auditoria";
+
+const CAMPOS_CLIENTE = {
+  nombre: "Nombre",
+  dniRuc: "DNI / RUC",
+  telefono: "Teléfono",
+  whatsapp: "WhatsApp",
+  correo: "Correo",
+};
 
 // ======================
 // TYPES
@@ -176,6 +185,13 @@ export const useClientesStore = create<ClientesState>((set, get) => ({
     };
 
     const ref = await addDoc(collection(db, COL), payload);
+    auditar({
+      entidad: "CLIENTE",
+      accion: "CREAR",
+      entidadId: ref.id,
+      titulo: `Cliente registrado: ${payload.nombre}`,
+      cambios: diferencias({}, payload, CAMPOS_CLIENTE),
+    });
     const snap = await getDoc(ref);
     return mapCliente(ref.id, snap.data() as Record<string, unknown>);
   },
@@ -211,6 +227,13 @@ export const useClientesStore = create<ClientesState>((set, get) => ({
     if (data.correo !== undefined) payload.correo = data.correo?.trim() || null;
 
     await updateDoc(ref, payload);
+    auditar({
+      entidad: "CLIENTE",
+      accion: "EDITAR",
+      entidadId: id,
+      titulo: `Cliente editado: ${(payload.nombre as string) ?? prev.nombre}`,
+      cambios: diferencias(prev, payload, CAMPOS_CLIENTE),
+    });
 
     const updated = await getDoc(ref);
     return mapCliente(id, updated.data() as Record<string, unknown>);
@@ -233,6 +256,14 @@ export const useClientesStore = create<ClientesState>((set, get) => ({
     }
 
     await deleteDoc(ref);
+    const prevDel = actual.data();
+    auditar({
+      entidad: "CLIENTE",
+      accion: "ELIMINAR",
+      entidadId: id,
+      titulo: `Cliente eliminado: ${prevDel.nombre ?? id}`,
+      cambios: diferencias(prevDel, Object.fromEntries(Object.keys(CAMPOS_CLIENTE).map((k) => [k, null])), CAMPOS_CLIENTE),
+    });
   },
 
   // ----- Búsquedas -----

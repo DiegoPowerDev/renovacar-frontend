@@ -66,7 +66,7 @@ const ClientCard = ({ data, onClick }: CardProps) => {
     <button
       type="button"
       onClick={() => onClick(data)}
-      className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-emerald-500/40 transition-all duration-200 text-left w-full"
+      className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/10 bg-white/[0.07] hover:bg-white/10 hover:border-brand-400/50 transition-all duration-200 text-left w-full"
     >
       <div className="flex items-center gap-3">
         <div className="flex items-center justify-center w-11 h-11 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold text-sm shrink-0">
@@ -76,23 +76,23 @@ const ClientCard = ({ data, onClick }: CardProps) => {
           <h3 className="font-semibold text-white truncate leading-tight">
             {nombre}
           </h3>
-          <p className="text-xs text-white/50 mt-0.5">Cliente</p>
+          <p className="text-xs text-white/65 mt-0.5">Cliente</p>
         </div>
       </div>
 
       <div className="flex flex-col gap-2.5 text-sm">
         <div className="flex items-center gap-2.5 ">
-          <IdCard size={15} className="shrink-0 text-white/40" />
+          <IdCard size={15} className="shrink-0 text-white/60" />
           <span className="truncate">{dniRuc || "Sin documento"}</span>
         </div>
-        <div className="flex items-center gap-2.5 text-white/70">
-          <Phone size={15} className="shrink-0 text-white/40" />
+        <div className="flex items-center gap-2.5 text-white/80">
+          <Phone size={15} className="shrink-0 text-white/60" />
           <span className="truncate">
             {whatsapp || telefono || "Sin teléfono"}
           </span>
         </div>
-        <div className="flex items-center gap-2.5 text-white/70">
-          <Calendar size={15} className="shrink-0 text-white/40" />
+        <div className="flex items-center gap-2.5 text-white/80">
+          <Calendar size={15} className="shrink-0 text-white/60" />
           <span className="truncate">
             {creadoEn
               ? formatDate(
@@ -104,7 +104,7 @@ const ClientCard = ({ data, onClick }: CardProps) => {
         </div>
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 h-0.5 bg-emerald-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 rounded-b-2xl" />
+      <div className="absolute inset-x-0 bottom-0 h-0.5 bg-brand-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-200 rounded-b-2xl" />
     </button>
   );
 };
@@ -281,12 +281,12 @@ export default function ClientsDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400">
+          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-500/15 text-brand-300">
             <Users size={20} />
           </div>
           <div>
             <h1 className="text-xl font-semibold text-white">Clientes</h1>
-            <p className="text-sm text-white/50">
+            <p className="text-sm text-white/65">
               {loading
                 ? "Cargando..."
                 : `${dataFiltrada.length} de ${clientes.length} clientes`}
@@ -298,10 +298,10 @@ export default function ClientsDashboard() {
           <div className="relative w-full sm:w-64">
             <Search
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-white/60"
             />
             <Input
-              className="pl-9 bg-white/5 border-white/10 focus-visible:ring-emerald-500/50 placeholder:text-white/30"
+              className="pl-9 bg-white/[0.07] border-white/10 focus-visible:ring-brand-400/60 placeholder:text-white/40"
               type="text"
               placeholder="Buscar nombre, DNI, teléfono..."
               value={search}
@@ -311,7 +311,7 @@ export default function ClientsDashboard() {
           {canWrite && (
             <Button
               onClick={abrirCrear}
-              className="bg-emerald-600 hover:bg-emerald-500 shrink-0"
+              className="bg-brand-600 hover:bg-brand-500 text-white shrink-0"
             >
               <Plus size={16} className="mr-1.5" />
               Nuevo
@@ -326,7 +326,7 @@ export default function ClientsDashboard() {
           <div className="flex items-center justify-center h-64">
             <div className="flex flex-col items-center gap-3">
               <div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
-              <p className="text-sm text-white/50">Cargando clientes...</p>
+              <p className="text-sm text-white/65">Cargando clientes...</p>
             </div>
           </div>
         ) : error ? (
@@ -336,8 +336,8 @@ export default function ClientsDashboard() {
         ) : dataFiltrada.length === 0 ? (
           <div className="flex items-center justify-center h-64">
             <div className="flex flex-col items-center gap-3 text-center">
-              <Users size={32} className="text-white/20" />
-              <p className="text-white/50 text-sm">
+              <Users size={32} className="text-white/35" />
+              <p className="text-white/65 text-sm">
                 {search
                   ? "No se encontraron clientes con ese criterio"
                   : "No hay clientes registrados"}
@@ -382,7 +382,7 @@ export default function ClientsDashboard() {
             <DialogTitle>
               {modoEdicion ? "Editar cliente" : "Detalle del cliente"}
             </DialogTitle>
-            <DialogDescription className="text-white/50">
+            <DialogDescription className="text-white/65">
               {modoEdicion
                 ? "Modifica los campos y guarda los cambios"
                 : "Información registrada del cliente"}
@@ -398,7 +398,7 @@ export default function ClientsDashboard() {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, nombre: e.target.value }))
                 }
-                className="bg-white/5 border-white/10 disabled:opacity-60"
+                className="bg-white/[0.07] border-white/10 disabled:opacity-60"
               />
             </div>
             <div className="space-y-2">
@@ -409,7 +409,7 @@ export default function ClientsDashboard() {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, dniRuc: e.target.value }))
                 }
-                className="bg-white/5 border-white/10 disabled:opacity-60"
+                className="bg-white/[0.07] border-white/10 disabled:opacity-60"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -421,7 +421,7 @@ export default function ClientsDashboard() {
                   onChange={(e) =>
                     setForm((f) => ({ ...f, telefono: e.target.value }))
                   }
-                  className="bg-white/5 border-white/10 disabled:opacity-60"
+                  className="bg-white/[0.07] border-white/10 disabled:opacity-60"
                 />
               </div>
               <div className="space-y-2">
@@ -432,7 +432,7 @@ export default function ClientsDashboard() {
                   onChange={(e) =>
                     setForm((f) => ({ ...f, whatsapp: e.target.value }))
                   }
-                  className="bg-white/5 border-white/10 disabled:opacity-60"
+                  className="bg-white/[0.07] border-white/10 disabled:opacity-60"
                 />
               </div>
             </div>
@@ -444,12 +444,12 @@ export default function ClientsDashboard() {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, correo: e.target.value }))
                 }
-                className="bg-white/5 border-white/10 disabled:opacity-60"
+                className="bg-white/[0.07] border-white/10 disabled:opacity-60"
               />
             </div>
 
             {seleccionado?.creadoEn && !modoEdicion && (
-              <p className="text-xs text-white/40">
+              <p className="text-xs text-white/60">
                 Registrado el{" "}
                 {formatDate(
                   seleccionado.creadoEn instanceof Date
@@ -478,7 +478,7 @@ export default function ClientsDashboard() {
                 <Button
                   onClick={guardarEdicion}
                   disabled={saving || !hayCambios}
-                  className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40"
+                  className="bg-brand-600 hover:bg-brand-500 text-white disabled:opacity-40"
                 >
                   {saving ? "Guardando..." : "Guardar cambios"}
                 </Button>
@@ -495,7 +495,7 @@ export default function ClientsDashboard() {
                 </Button>
                 <Button
                   onClick={activarEdicion}
-                  className="bg-emerald-600 hover:bg-emerald-500"
+                  className="bg-brand-600 hover:bg-brand-500 text-white"
                 >
                   <Pencil size={14} className="mr-1.5" />
                   Editar
@@ -519,7 +519,7 @@ export default function ClientsDashboard() {
         <DialogContent className="bg-zinc-900 border-white/10 text-white sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Nuevo cliente</DialogTitle>
-            <DialogDescription className="text-white/50">
+            <DialogDescription className="text-white/65">
               Completa los datos para registrar un cliente
             </DialogDescription>
           </DialogHeader>
@@ -535,7 +535,7 @@ export default function ClientsDashboard() {
                   setCreateForm((f) => ({ ...f, nombre: e.target.value }))
                 }
                 placeholder="Juan Pérez García"
-                className="bg-white/5 border-white/10"
+                className="bg-white/[0.07] border-white/10"
               />
             </div>
             <div className="space-y-2">
@@ -546,7 +546,7 @@ export default function ClientsDashboard() {
                   setCreateForm((f) => ({ ...f, dniRuc: e.target.value }))
                 }
                 placeholder="45678912"
-                className="bg-white/5 border-white/10"
+                className="bg-white/[0.07] border-white/10"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -558,7 +558,7 @@ export default function ClientsDashboard() {
                     setCreateForm((f) => ({ ...f, telefono: e.target.value }))
                   }
                   placeholder="999888777"
-                  className="bg-white/5 border-white/10"
+                  className="bg-white/[0.07] border-white/10"
                 />
               </div>
               <div className="space-y-2">
@@ -569,7 +569,7 @@ export default function ClientsDashboard() {
                     setCreateForm((f) => ({ ...f, whatsapp: e.target.value }))
                   }
                   placeholder="999888777"
-                  className="bg-white/5 border-white/10"
+                  className="bg-white/[0.07] border-white/10"
                 />
               </div>
             </div>
@@ -582,7 +582,7 @@ export default function ClientsDashboard() {
                   setCreateForm((f) => ({ ...f, correo: e.target.value }))
                 }
                 placeholder="cliente@email.com"
-                className="bg-white/5 border-white/10"
+                className="bg-white/[0.07] border-white/10"
               />
             </div>
             {createError && (
@@ -602,7 +602,7 @@ export default function ClientsDashboard() {
             <Button
               onClick={guardarNuevo}
               disabled={saving}
-              className="bg-emerald-600 hover:bg-emerald-500"
+              className="bg-brand-600 hover:bg-brand-500 text-white"
             >
               {saving ? "Creando..." : "Crear cliente"}
             </Button>
@@ -615,7 +615,7 @@ export default function ClientsDashboard() {
         <DialogContent className="bg-zinc-900 border-white/10 text-white sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Eliminar cliente</DialogTitle>
-            <DialogDescription className="text-white/50">
+            <DialogDescription className="text-white/65">
               ¿Seguro que deseas eliminar a{" "}
               <span className="text-white font-medium">
                 {seleccionado?.nombre}

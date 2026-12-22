@@ -48,8 +48,7 @@ const COLUMNAS: { id: Columna; label: string; hex: string }[] = [
   { id: "RECEPCION", label: "Recepción", hex: PASOS.RECEPCION.hex },
   { id: "COTIZACION", label: "Cotización", hex: PASOS.COTIZACION.hex },
   { id: "MECANICA", label: "Mecánica", hex: PASOS.MECANICA.hex },
-  { id: "PLANCHADO", label: "Planchado", hex: PASOS.PLANCHADO.hex },
-  { id: "PINTURA", label: "Pintura", hex: PASOS.PINTURA.hex },
+  ...AREAS.map((a) => ({ id: a as Columna, label: AREA_LABEL[a], hex: PASOS[a].hex })),
   { id: "CALIDAD", label: "Calidad", hex: PASOS.CALIDAD.hex },
   { id: "PAGO", label: "Pago", hex: PASOS.PAGO.hex },
   { id: "ENTREGA", label: "Por entregar", hex: PASOS.ENTREGA.hex },
@@ -95,7 +94,7 @@ function TarjetaOrden({
       </div>
       <p className="text-[11px] text-emerald-400/90 font-medium mt-2">{o.numero}</p>
       <p className="text-sm text-white truncate">{o.clienteNombre || "—"}</p>
-      <p className="text-[11px] text-white/40 truncate">
+      <p className="text-[11px] text-white/60 truncate">
         {[o.marca, o.modelo].filter(Boolean).join(" ") || "—"}
       </p>
 
@@ -110,7 +109,7 @@ function TarjetaOrden({
       <FlujoSegmentos resumen={r} size="sm" className="mt-3" />
 
       <div className="flex items-center justify-between mt-2 text-[10px]">
-        <span className={cn("tabular-nums", atrasada ? "text-rose-300" : "text-white/40")}>
+        <span className={cn("tabular-nums", atrasada ? "text-rose-300" : "text-white/60")}>
           {atrasada && <AlertTriangle size={10} className="inline mr-0.5 -mt-0.5" />}
           {o.entrega ? "Entregada" : `${dias} día${dias === 1 ? "" : "s"}`}
         </span>
@@ -119,7 +118,7 @@ function TarjetaOrden({
         ) : o.total > 0 ? (
           <span className="text-emerald-300/80">Pagado</span>
         ) : (
-          <span className="text-white/30">Sin cotizar</span>
+          <span className="text-white/50">Sin cotizar</span>
         )}
       </div>
     </button>
@@ -173,8 +172,11 @@ export default function TableroDashboard() {
   const activas = filtradas.filter((o) => !o.entrega).length;
 
   // ocultar columnas de áreas sin órdenes cuando se filtra por área
+  // Mecánica (área antigua) solo aparece si todavía hay órdenes en esa columna
   const columnasVisibles = COLUMNAS.filter(
-    (c) => !(area !== "TODAS" && (AREAS as string[]).includes(c.id) && c.id !== area),
+    (c) =>
+      !(area !== "TODAS" && (AREAS as string[]).includes(c.id) && c.id !== area) &&
+      !(c.id === "MECANICA" && !porColumna.get("MECANICA")?.length),
   );
 
   return (
@@ -183,9 +185,9 @@ export default function TableroDashboard() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 shrink-0 rv-fade-up">
         <div>
           <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-            <SquareKanban size={22} className="text-emerald-400" /> Tablero del taller
+            <SquareKanban size={22} className="text-brand-300" /> Tablero del taller
           </h1>
-          <p className="text-sm text-white/50 flex items-center gap-2 mt-0.5">
+          <p className="text-sm text-white/65 flex items-center gap-2 mt-0.5">
             <LiveDot /> En vivo ·{" "}
             <AnimatedNumber value={activas} /> órdenes activas
           </p>
@@ -193,7 +195,7 @@ export default function TableroDashboard() {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
             <input
               className={cn(inputCls, "pl-9 w-56")}
               placeholder="Placa, OT, cliente…"
@@ -201,7 +203,7 @@ export default function TableroDashboard() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5">
+          <div className="flex rounded-lg border border-white/10 bg-white/[0.07] p-0.5">
             {(["TODAS", ...AREAS] as const).map((a) => (
               <button
                 key={a}
@@ -209,7 +211,7 @@ export default function TableroDashboard() {
                 onClick={() => setArea(a)}
                 className={cn(
                   "px-2.5 h-8 rounded-md text-xs transition-colors",
-                  area === a ? "bg-white text-black font-medium" : "text-white/60 hover:text-white",
+                  area === a ? "bg-white text-black font-medium" : "text-white/75 hover:text-white",
                 )}
               >
                 {a === "TODAS" ? "Todas" : AREA_LABEL[a]}
@@ -223,14 +225,14 @@ export default function TableroDashboard() {
               "inline-flex items-center gap-2 h-9 px-3 rounded-lg border text-xs transition-colors",
               soloMias
                 ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-200"
-                : "bg-white/5 border-white/10 text-white/70 hover:text-white",
+                : "bg-white/[0.07] border-white/10 text-white/80 hover:text-white",
             )}
           >
             <UserCheck size={14} /> Mis pendientes
             <span
               className={cn(
                 "min-w-5 h-5 px-1 rounded-full text-[10px] flex items-center justify-center font-semibold",
-                misPendientes > 0 ? "bg-emerald-500 text-black" : "bg-white/10 text-white/50",
+                misPendientes > 0 ? "bg-brand-600 text-white" : "bg-white/10 text-white/65",
               )}
             >
               {misPendientes}
@@ -251,11 +253,11 @@ export default function TableroDashboard() {
           return (
             <div
               key={c.id}
-              className="flex-1 min-w-24 rounded-lg px-2.5 py-1.5 border border-white/5 bg-white/[0.03] rv-fade-up"
+              className="flex-1 min-w-24 rounded-lg px-2.5 py-1.5 border border-white/[0.08] bg-white/[0.05] rv-fade-up"
               style={stagger(i, 40)}
             >
               <div className="h-1 rounded-full mb-1.5" style={{ backgroundColor: c.hex, opacity: n ? 1 : 0.25 }} />
-              <p className="text-[10px] text-white/45 truncate">{c.label}</p>
+              <p className="text-[10px] text-white/65 truncate">{c.label}</p>
               <p className="text-lg font-semibold text-white leading-tight">
                 <AnimatedNumber value={n} />
               </p>
@@ -273,10 +275,10 @@ export default function TableroDashboard() {
             return (
               <section
                 key={c.id}
-                className="w-64 shrink-0 flex flex-col rounded-2xl border border-white/10 bg-white/[0.025] rv-fade-up"
+                className="w-64 shrink-0 flex flex-col rounded-2xl border border-white/10 bg-white/[0.045] rv-fade-up"
                 style={stagger(ci, 60)}
               >
-                <header className="flex items-center justify-between px-3 py-2.5 border-b border-white/5">
+                <header className="flex items-center justify-between px-3 py-2.5 border-b border-white/[0.08]">
                   <div className="flex items-center gap-2">
                     <span
                       className="size-7 rounded-lg flex items-center justify-center"
@@ -286,11 +288,11 @@ export default function TableroDashboard() {
                     </span>
                     <span className="text-sm font-medium text-white">{c.label}</span>
                   </div>
-                  <span className="text-xs text-white/50 tabular-nums">{list.length}</span>
+                  <span className="text-xs text-white/65 tabular-nums">{list.length}</span>
                 </header>
                 <div className="flex-1 min-h-0 overflow-y-auto rv-scroll p-2 flex flex-col gap-2">
                   {list.length === 0 ? (
-                    <p className="text-[11px] text-white/25 text-center py-6">Sin órdenes</p>
+                    <p className="text-[11px] text-white/40 text-center py-6">Sin órdenes</p>
                   ) : (
                     list.map((o, i) => (
                       <TarjetaOrden

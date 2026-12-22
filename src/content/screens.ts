@@ -9,7 +9,15 @@ import VisualizadorDashboard from "@/components/dashboard/visualizadorDashboard"
 import RegistrosDashboard from "@/components/dashboard/registrosDashboard";
 import PersonalDashboard from "@/components/dashboard/personalDashboard";
 import MisMaterialesDashboard from "@/components/dashboard/misMaterialesDashboard";
+import ProduccionDashboard from "@/components/dashboard/produccionDashboard";
+import MisTrabajosDashboard from "@/components/dashboard/misTrabajosDashboard";
+import AuditoriaDashboard from "@/components/dashboard/auditoriaDashboard";
+import FinanzasDashboard from "@/components/dashboard/finanzasDashboard";
 import {
+  Factory,
+  ScrollText,
+  TrendingUp,
+  Hammer,
   Boxes,
   ClipboardList,
   MonitorPlay,
@@ -75,12 +83,36 @@ export const screens: Screens[] = [
     permission: "ordenes.write",
   },
   {
+    title: "Producción",
+    grupo: "Operación",
+    icon: Factory,
+    enable: true,
+    component: ProduccionDashboard,
+    permission: "produccion.write",
+  },
+  {
+    title: "Mis trabajos",
+    grupo: "Operación",
+    icon: Hammer,
+    enable: true,
+    component: MisTrabajosDashboard,
+    permission: "tecnico.panel",
+  },
+  {
     title: "Mis materiales",
     grupo: "Operación",
     icon: Boxes,
     enable: true,
     component: MisMaterialesDashboard,
     permission: "tecnico.panel",
+  },
+  {
+    title: "Finanzas",
+    grupo: "Gestión",
+    icon: TrendingUp,
+    enable: true,
+    component: FinanzasDashboard,
+    permission: "finanzas.margen",
   },
   {
     title: "Almacén",
@@ -136,6 +168,14 @@ export const screens: Screens[] = [
     icon: History,
     enable: true,
     component: HistorialDashboard,
+  },
+  {
+    title: "Auditoría",
+    grupo: "Gestión",
+    icon: ScrollText,
+    enable: true,
+    component: AuditoriaDashboard,
+    permission: "auditoria.view",
   },
   {
     title: "Perfil",

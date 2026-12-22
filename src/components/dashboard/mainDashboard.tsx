@@ -1,5 +1,6 @@
 "use client";
 
+import { ESTADO_OT_LABEL, estadoOT } from "@/lib/etiquetas";
 import { useMemo, useState } from "react";
 import { useStatsStore, type StatsFiltros } from "@/stores/useStatsStore"; // ajusta la ruta
 import { Input } from "@/components/ui/input";
@@ -94,10 +95,10 @@ function KpiCard({
       <CardContent className="p-5">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-sm text-white/50">{title}</p>
+            <p className="text-sm text-white/65">{title}</p>
             <p className="text-2xl font-semibold text-white mt-1">{value}</p>
             {subtitle && (
-              <p className="text-xs text-white/40 mt-1">{subtitle}</p>
+              <p className="text-xs text-white/60 mt-1">{subtitle}</p>
             )}
           </div>
           <div
@@ -144,7 +145,7 @@ export default function MainDashboard() {
 
   const pieData =
     data?.porEstado.map((e) => ({
-      name: e.estado,
+      name: estadoOT(e.estado),
       value: e.cantidad,
       color: COLORES_ESTADO[e.estado] || "#94a3b8",
     })) || [];
@@ -155,7 +156,7 @@ export default function MainDashboard() {
       <div className="flex h-16 flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-xl font-semibold text-white">Dashboard</h1>
-          <p className="text-sm text-white/50">
+          <p className="text-sm text-white/65">
             Resumen operativo de Renova Car Service
           </p>
         </div>
@@ -165,7 +166,7 @@ export default function MainDashboard() {
       <AvanceOverview />
 
       <div className="flex items-center gap-3 pt-2 shrink-0">
-        <p className="text-xs uppercase tracking-wider text-white/40">Estadísticas por período</p>
+        <p className="text-xs uppercase tracking-wider text-white/60">Estadísticas por período</p>
         <div className="h-px flex-1 bg-white/10" />
       </div>
 
@@ -181,7 +182,7 @@ export default function MainDashboard() {
           {openMobile && (
             <>
               <div>
-                <label className="text-xs text-white/40 mb-1 block">
+                <label className="text-xs text-white/60 mb-1 block">
                   Desde
                 </label>
                 <Input
@@ -190,11 +191,11 @@ export default function MainDashboard() {
                   onChange={(e) =>
                     setFiltros((f) => ({ ...f, desde: e.target.value }))
                   }
-                  className="bg-white/5 text-white border-white/10"
+                  className="bg-white/[0.07] text-white border-white/10"
                 />
               </div>
               <div>
-                <label className="text-xs text-white/40 mb-1 block">
+                <label className="text-xs text-white/60 mb-1 block">
                   Hasta
                 </label>
                 <Input
@@ -203,14 +204,15 @@ export default function MainDashboard() {
                   onChange={(e) =>
                     setFiltros((f) => ({ ...f, hasta: e.target.value }))
                   }
-                  className="bg-white/5 border-white/10 text-white"
+                  className="bg-white/[0.07] border-white/10 text-white"
                 />
               </div>
               <div>
-                <label className="text-xs text-white/40 mb-1 block">
+                <label className="text-xs text-white/60 mb-1 block">
                   Estado
                 </label>
                 <Select
+                  items={{ TODOS: "Todos", ...ESTADO_OT_LABEL }}
                   value={filtros.estado || "TODOS"}
                   onValueChange={(v) =>
                     setFiltros((f: any) => ({
@@ -219,27 +221,27 @@ export default function MainDashboard() {
                     }))
                   }
                 >
-                  <SelectTrigger className="bg-white/5 border-white/10">
+                  <SelectTrigger className="bg-white/[0.07] border-white/10">
                     <SelectValue placeholder="Todos" />
                   </SelectTrigger>
                   <SelectContent side="top">
                     <SelectItem value="TODOS">Todos</SelectItem>
-                    <SelectItem value="BORRADOR">Borrador</SelectItem>
-                    <SelectItem value="EN_PROCESO">En proceso</SelectItem>
-                    <SelectItem value="LISTO">Listo</SelectItem>
-                    <SelectItem value="ENTREGADO">Entregado</SelectItem>
-                    <SelectItem value="CANCELADA">Cancelada</SelectItem>
+                    {Object.entries(ESTADO_OT_LABEL).map(([v, l]) => (
+                      <SelectItem key={v} value={v}>
+                        {l}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-xs text-white/40 mb-1 block">
+                <label className="text-xs text-white/60 mb-1 block">
                   Placa
                 </label>
                 <div className="relative">
                   <Search
                     size={14}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-white/60"
                   />
                   <Input
                     placeholder="ABC-123"
@@ -247,14 +249,14 @@ export default function MainDashboard() {
                     onChange={(e) =>
                       setFiltros((f) => ({ ...f, placa: e.target.value }))
                     }
-                    className="pl-9 bg-white/5 border-white/10"
+                    className="pl-9 bg-white/[0.07] border-white/10"
                   />
                 </div>
               </div>
               <div className="flex items-end gap-2">
                 <Button
                   onClick={aplicarFiltros}
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-500"
+                  className="flex-1 bg-brand-600 hover:bg-brand-500 text-white"
                 >
                   Filtrar
                 </Button>
@@ -322,25 +324,25 @@ export default function MainDashboard() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-between items-center">
-                <span className="text-sm text-white/50">Facturado</span>
+                <span className="text-sm text-white/65">Facturado</span>
                 <span className="font-semibold text-white">
                   {formatoSoles(data.finanzas.totalFacturado)}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-white/50">Cobrado</span>
+                <span className="text-sm text-white/65">Cobrado</span>
                 <span className="font-semibold text-emerald-400">
                   {formatoSoles(data.finanzas.totalCobrado)}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-white/50">Por cobrar</span>
+                <span className="text-sm text-white/65">Por cobrar</span>
                 <span className="font-semibold text-rose-400">
                   {formatoSoles(data.finanzas.totalPorCobrar)}
                 </span>
               </div>
               <div className="pt-2 border-t border-white/10">
-                <div className="flex justify-between text-xs text-white/40 mb-1">
+                <div className="flex justify-between text-xs text-white/60 mb-1">
                   <span>Progreso de cobro</span>
                   <span>{data.finanzas.margenCobrado}%</span>
                 </div>
@@ -364,7 +366,7 @@ export default function MainDashboard() {
             <CardContent>
               <div className="h-56 ">
                 {pieData.length === 0 ? (
-                  <div className="flex items-center justify-center h-full text-white/40 text-sm">
+                  <div className="flex items-center justify-center h-full text-white/60 text-sm">
                     Sin datos
                   </div>
                 ) : (
@@ -389,7 +391,7 @@ export default function MainDashboard() {
                           borderRadius: 8,
                         }}
                       />
-                      <Bar fill="white" dataKey="value" radius={[6, 6, 0, 0]}>
+                      <Bar fill="white" dataKey="value" name="Órdenes" radius={[6, 6, 0, 0]}>
                         {pieData.map((entry, i) => (
                           <Cell key={i} fill={entry.color} />
                         ))}
@@ -412,7 +414,7 @@ export default function MainDashboard() {
             <CardContent>
               <div className="h-56">
                 {data.ventasPorDia.length === 0 ? (
-                  <div className="flex items-center justify-center h-full text-white/40 text-sm">
+                  <div className="flex items-center justify-center h-full text-white/60 text-sm">
                     Sin datos en el período
                   </div>
                 ) : (
@@ -475,14 +477,14 @@ export default function MainDashboard() {
             <CardContent>
               <div className="space-y-2 max-h-52 overflow-y-auto">
                 {data.vehiculosEnTaller.porEtapa.length === 0 ? (
-                  <p className="text-sm text-white/40">Nada en producción</p>
+                  <p className="text-sm text-white/60">Nada en producción</p>
                 ) : (
                   data.vehiculosEnTaller.porEtapa.map((e) => (
                     <div
                       key={e.etapa}
-                      className="flex items-center justify-between py-2 border-b border-white/5 last:border-0"
+                      className="flex items-center justify-between py-2 border-b border-white/[0.08] last:border-0"
                     >
-                      <span className="text-sm text-white/70">{e.etapa}</span>
+                      <span className="text-sm text-white/80">{estadoOT(e.etapa)}</span>
                       <span className="text-sm font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
                         {e.cantidad}
                       </span>
@@ -504,7 +506,7 @@ export default function MainDashboard() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm table-fixed">
                 <thead>
-                  <tr className="text-left text-white/40 border-b border-white/10">
+                  <tr className="text-left text-white/60 border-b border-white/10">
                     {/* Las 7 columnas exactas con el ancho arbitrario válido */}
                     <th className="pb-3 font-medium w-[100px]!">OT</th>
                     <th className="pb-3 font-medium w-[100px]!">Placa</th>
@@ -515,17 +517,17 @@ export default function MainDashboard() {
                     <th className="pb-3 font-medium  w-[100px]!">Fecha</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-white/[0.08]">
                   {data.ultimasOrdenes.map((ot) => (
                     <tr
                       key={ot.numero}
-                      className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                      className="border-b border-white/[0.08] hover:bg-white/[0.07] transition-colors"
                     >
                       <td className="py-3 font-medium text-emerald-400 truncate">
                         {ot.numero}
                       </td>
                       <td className="py-3 text-white truncate">{ot.placa}</td>
-                      <td className="py-3 text-white/70 truncate">
+                      <td className="py-3 text-white/80 truncate">
                         {ot.cliente}
                       </td>
                       <td className="py-3 truncate">
@@ -536,7 +538,7 @@ export default function MainDashboard() {
                             color: COLORES_ESTADO[ot.estado] || "#94a3b8",
                           }}
                         >
-                          {ot.estado}
+                          {estadoOT(ot.estado)}
                         </span>
                       </td>
                       <td className="py-3  text-white truncate">
@@ -547,13 +549,13 @@ export default function MainDashboard() {
                           className={
                             ot.saldoPendiente > 0
                               ? "text-rose-400"
-                              : "text-white/40"
+                              : "text-white/60"
                           }
                         >
                           {formatoSoles(ot.saldoPendiente)}
                         </span>
                       </td>
-                      <td className="py-3  text-white/50 truncate">
+                      <td className="py-3  text-white/65 truncate">
                         {formatDate(
                           new Date(ot.fecha || Date.now()),
                           "dd/MM/yyyy",

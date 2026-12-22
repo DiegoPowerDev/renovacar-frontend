@@ -17,7 +17,32 @@ import {
 } from "firebase/firestore";
 import { db } from "@/firebase/config";
 import type { Area } from "@/lib/flujo";
-import { AREAS } from "@/lib/flujo";
+import { AREAS, AREA_LABEL } from "@/lib/flujo";
+import { auditar, diferencias } from "@/lib/auditoria";
+import { useAlmacenStore } from "@/stores/useAlmacenStore";
+
+const CAMPOS_SERVICIO = {
+  nombre: "Nombre",
+  descripcion: "Descripción",
+  precioBase: "Precio base (S/)",
+  area: "Etapa",
+  activo: "Activo",
+  receta: "Receta",
+};
+
+/** Versión legible del servicio para comparar en la auditoría */
+function legibleServicio(x: Record<string, unknown> | undefined) {
+  if (!x) return {};
+  const mats = useAlmacenStore.getState().materiales;
+  const out: Record<string, unknown> = { ...x };
+  if ("area" in x) out.area = x.area ? (AREA_LABEL[x.area as Area] ?? x.area) : null;
+  if ("receta" in x)
+    out.receta = (Array.isArray(x.receta) ? (x.receta as RecetaItem[]) : []).map((r) => {
+      const m = mats.find((mm) => mm.id === r.materialId);
+      return `${r.cantidad} ${m?.unidad ?? ""} ${m?.nombre ?? r.materialId}`.replace(/\s+/g, " ").trim();
+    });
+  return out;
+}
 
 // ======================
 // TYPES
@@ -208,6 +233,13 @@ export const useCatalogoStore = create<CatalogoState>((set, get) => ({
     };
 
     const ref = await addDoc(collection(db, COL), payload);
+    auditar({
+      entidad: "CATALOGO",
+      accion: "CREAR",
+      entidadId: ref.id,
+      titulo: `Servicio creado: ${payload.nombre}`,
+      cambios: diferencias({}, legibleServicio(payload), CAMPOS_SERVICIO),
+    });
     const snap = await getDoc(ref);
     return mapServicio(ref.id, snap.data() as Record<string, unknown>);
   },
@@ -241,6 +273,14 @@ export const useCatalogoStore = create<CatalogoState>((set, get) => ({
     if (data.receta !== undefined) payload.receta = normalizarReceta(data.receta);
 
     await updateDoc(ref, payload);
+    const previo = actual.data();
+    auditar({
+      entidad: "CATALOGO",
+      accion: payload.activo === false && previo.activo !== false ? "ANULAR" : "EDITAR",
+      entidadId: id,
+      titulo: `Servicio ${payload.activo === false && previo.activo !== false ? "desactivado" : "editado"}: ${(payload.nombre as string) ?? previo.nombre}`,
+      cambios: diferencias(legibleServicio(previo), legibleServicio(payload), CAMPOS_SERVICIO),
+    });
     const updated = await getDoc(ref);
     return mapServicio(id, updated.data() as Record<string, unknown>);
   },
@@ -269,5 +309,11 @@ export const useCatalogoStore = create<CatalogoState>((set, get) => ({
     }
 
     await deleteDoc(ref);
+    auditar({
+      entidad: "CATALOGO",
+      accion: "ELIMINAR",
+      entidadId: id,
+      titulo: `Servicio eliminado: ${actual.data().nombre ?? id}`,
+    });
   },
 }));

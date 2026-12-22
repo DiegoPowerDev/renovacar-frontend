@@ -22,6 +22,9 @@ export type PiezaId =
   | "ESPEJO_I"
   | "ESPEJO_D";
 
+/** Trabajos que se marcan por pieza en el diagrama */
+export const TRABAJOS_PIEZA: Area[] = ["PLANCHADO", "PINTURA"];
+
 export type PiezaTrabajo = {
   id: PiezaId;
   nombre: string;
@@ -62,7 +65,7 @@ export function normalizarPiezas(raw: unknown): PiezaTrabajo[] {
       id: p.id as PiezaId,
       nombre: (p.nombre as string) || PIEZAS[p.id as PiezaId].nombre,
       trabajos: Array.isArray(p.trabajos)
-        ? (p.trabajos as Area[]).filter((a) => ["MECANICA", "PLANCHADO", "PINTURA"].includes(a))
+        ? (p.trabajos as Area[]).filter((a) => ["MECANICA", ...TRABAJOS_PIEZA].includes(a))
         : [],
       nota: (p.nota as string) || null,
     }));

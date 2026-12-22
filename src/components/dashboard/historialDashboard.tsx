@@ -1,6 +1,7 @@
 // components/dashboard/HistorialDashboard.tsx
 "use client";
 
+import { estadoOT } from "@/lib/etiquetas";
 import { useMemo, useState } from "react";
 import { useVehiculosStore } from "@/stores/useVehiculosStore";
 import { useOrdenesStore, type OrdenTrabajo } from "@/stores/useOrdenesStore";
@@ -118,14 +119,14 @@ export default function HistorialDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400">
+          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-500/15 text-brand-300">
             <History size={20} />
           </div>
           <div>
             <h1 className="text-xl font-semibold text-white">
               Historial por placa
             </h1>
-            <p className="text-sm text-white/50">
+            <p className="text-sm text-white/65">
               Consulta el historial completo de un vehículo
             </p>
           </div>
@@ -137,10 +138,10 @@ export default function HistorialDashboard() {
         <div className="relative">
           <Search
             size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-white/60"
           />
           <Input
-            className="pl-9 bg-white/5 border-white/10 placeholder:text-white/30"
+            className="pl-9 bg-white/[0.07] border-white/10 placeholder:text-white/40"
             placeholder="Buscar placa, dueño o marca..."
             value={busqueda}
             onChange={(e) => {
@@ -156,9 +157,9 @@ export default function HistorialDashboard() {
         </div>
 
         {!placaActiva && (
-          <div className="rounded-xl border border-white/10 divide-y divide-white/5 overflow-hidden">
+          <div className="rounded-xl border border-white/10 divide-y divide-white/[0.08] overflow-hidden">
             {sugerencias.length === 0 ? (
-              <p className="text-sm text-white/40 p-4 text-center">
+              <p className="text-sm text-white/60 p-4 text-center">
                 No hay vehículos que coincidan
               </p>
             ) : (
@@ -167,14 +168,14 @@ export default function HistorialDashboard() {
                   key={v.id}
                   type="button"
                   onClick={() => seleccionar(v.placa)}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-white/5 transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-white/[0.07] transition-colors"
                 >
                   <Car size={16} className="text-emerald-400 shrink-0" />
                   <div className="min-w-0">
                     <p className="font-semibold text-emerald-400 tracking-wide text-sm">
                       {v.placa}
                     </p>
-                    <p className="text-xs text-white/50 truncate">
+                    <p className="text-xs text-white/65 truncate">
                       {v.marca} {v.modelo}
                       {v.clienteNombre ? ` · ${v.clienteNombre}` : ""}
                     </p>
@@ -191,7 +192,7 @@ export default function HistorialDashboard() {
         <div className="flex flex-col gap-6">
           {/* Ficha vehículo + dueño */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-3">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-5 space-y-3">
               <div className="flex items-center gap-2 text-emerald-400">
                 <Car size={18} />
                 <span className="font-semibold tracking-wide">
@@ -202,13 +203,13 @@ export default function HistorialDashboard() {
                 {vehiculo.marca} {vehiculo.modelo}
                 {vehiculo.anio ? ` · ${vehiculo.anio}` : ""}
               </p>
-              <p className="text-sm text-white/50">
+              <p className="text-sm text-white/65">
                 Color: {vehiculo.color || "—"}
                 {vehiculo.vin ? ` · VIN: ${vehiculo.vin}` : ""}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-3">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-5 space-y-3">
               <div className="flex items-center gap-2 text-emerald-400">
                 <User size={18} />
                 <span className="font-semibold">Dueño</span>
@@ -216,7 +217,7 @@ export default function HistorialDashboard() {
               <p className="text-white">
                 {cliente?.nombre || vehiculo.clienteNombre || "—"}
               </p>
-              <p className="text-sm text-white/50">
+              <p className="text-sm text-white/65">
                 {[cliente?.dniRuc, cliente?.whatsapp || cliente?.telefono]
                   .filter(Boolean)
                   .join(" · ") || "Sin datos de contacto"}
@@ -261,9 +262,9 @@ export default function HistorialDashboard() {
             ].map((k) => (
               <div
                 key={k.label}
-                className="rounded-xl border border-white/10 bg-white/5 p-3"
+                className="rounded-xl border border-white/10 bg-white/[0.07] p-3"
               >
-                <p className="text-[10px] text-white/40 uppercase tracking-wide">
+                <p className="text-[10px] text-white/60 uppercase tracking-wide">
                   {k.label}
                 </p>
                 <p
@@ -279,18 +280,18 @@ export default function HistorialDashboard() {
 
           {/* Lista OT */}
           <div>
-            <h2 className="text-sm font-medium text-white/70 mb-3">
+            <h2 className="text-sm font-medium text-white/80 mb-3">
               Historial de órdenes
             </h2>
             {historial.length === 0 ? (
-              <p className="text-sm text-white/40 py-8 text-center border border-dashed border-white/10 rounded-xl">
+              <p className="text-sm text-white/60 py-8 text-center border border-dashed border-white/10 rounded-xl">
                 Este vehículo aún no tiene órdenes de trabajo
               </p>
             ) : (
               <div className="overflow-x-auto rounded-xl border border-white/10">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-white/10 text-left text-xs text-white/40">
+                    <tr className="border-b border-white/10 text-left text-xs text-white/60">
                       <th className="px-4 py-3 font-medium">OT</th>
                       <th className="px-4 py-3 font-medium">Fecha</th>
                       <th className="px-4 py-3 font-medium">Estado</th>
@@ -311,12 +312,12 @@ export default function HistorialDashboard() {
                       return (
                         <tr
                           key={ot.id}
-                          className="border-b border-white/5 hover:bg-white/5"
+                          className="border-b border-white/[0.08] hover:bg-white/[0.07]"
                         >
                           <td className="px-4 py-3 font-medium text-emerald-400">
                             {ot.numero}
                           </td>
-                          <td className="px-4 py-3 text-white/70">
+                          <td className="px-4 py-3 text-white/80">
                             {fmtDate(ot.fechaIngreso)}
                           </td>
                           <td className="px-4 py-3">
@@ -327,7 +328,7 @@ export default function HistorialDashboard() {
                                 color,
                               }}
                             >
-                              {ot.estado}
+                              {estadoOT(ot.estado)}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right text-white">
@@ -340,7 +341,7 @@ export default function HistorialDashboard() {
                             className={`px-4 py-3 text-right ${
                               ot.saldoPendiente > 0
                                 ? "text-rose-400"
-                                : "text-white/40"
+                                : "text-white/60"
                             }`}
                           >
                             {formatoSoles(ot.saldoPendiente)}

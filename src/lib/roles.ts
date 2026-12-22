@@ -28,8 +28,16 @@ export type Permission =
   | "entrega.write"
   | "catalogo.write"
   | "area.mecanica"
+  | "area.desarmado"
   | "area.planchado"
+  | "area.preparado"
   | "area.pintura"
+  | "area.armado"
+  | "area.pulido"
+  | "produccion.revisar"
+  | "destajos.valorizar"
+  | "destajos.pagar"
+  | "excepciones.aprobar"
   | "almacen.write"
   | "almacen.view"
   | "stats.view"
@@ -37,6 +45,8 @@ export type Permission =
   | "cuotas.fijar"
   | "caja.view"
   | "tecnico.panel"
+  | "auditoria.view"
+  | "finanzas.margen"
   | "users.manage";
 
 export const ALL_PERMISSIONS: Permission[] = [
@@ -50,8 +60,16 @@ export const ALL_PERMISSIONS: Permission[] = [
   "entrega.write",
   "catalogo.write",
   "area.mecanica",
+  "area.desarmado",
   "area.planchado",
+  "area.preparado",
   "area.pintura",
+  "area.armado",
+  "area.pulido",
+  "produccion.revisar",
+  "destajos.valorizar",
+  "destajos.pagar",
+  "excepciones.aprobar",
   "almacen.write",
   "almacen.view",
   "stats.view",
@@ -59,6 +77,8 @@ export const ALL_PERMISSIONS: Permission[] = [
   "cuotas.fijar",
   "caja.view",
   "tecnico.panel",
+  "auditoria.view",
+  "finanzas.margen",
   "users.manage",
 ];
 
@@ -66,8 +86,19 @@ export const ALL_PERMISSIONS: Permission[] = [
 const DUENO: Permission[] = ALL_PERMISSIONS.filter(
   (p) => p !== "users.manage" && p !== "tecnico.panel",
 );
-/** administrador = opera el negocio; las cuotas las fija el dueño */
-const NEGOCIO: Permission[] = DUENO.filter((p) => p !== "cuotas.fijar");
+/** administrador = opera el negocio; las cuotas y el pago de destajos son del dueño */
+const NEGOCIO: Permission[] = DUENO.filter(
+  (p) => p !== "cuotas.fijar" && p !== "destajos.pagar" && p !== "auditoria.view",
+);
+
+const TODAS_LAS_AREAS: Permission[] = [
+  "area.desarmado",
+  "area.planchado",
+  "area.preparado",
+  "area.pintura",
+  "area.armado",
+  "area.pulido",
+];
 
 export const ROLE_PERMS: Record<AppRole, Permission[]> = {
   // "tecnico.panel" es la vista personal del técnico: no aplica a gestión
@@ -81,23 +112,27 @@ export const ROLE_PERMS: Record<AppRole, Permission[]> = {
     "cotizacion.write",
     "stats.view",
   ],
-  // jefe de taller: opera las tres áreas
+  // jefe de taller: control de producción, revisa etapas, valoriza y hace la calidad inicial.
+  // No libera pagos (eso es del dueño).
   taller: [
     "produccion.write",
     "ordenes.write",
     "area.mecanica",
-    "area.planchado",
-    "area.pintura",
+    ...TODAS_LAS_AREAS,
+    "produccion.revisar",
+    "destajos.valorizar",
+    "calidad.write",
     "almacen.view",
     "stats.view",
   ],
   mecanica: ["produccion.write", "area.mecanica", "almacen.view", "stats.view"],
-  planchado: ["produccion.write", "area.planchado", "almacen.view", "stats.view"],
-  pintura: ["produccion.write", "area.pintura", "almacen.view", "stats.view"],
+  planchado: ["produccion.write", "area.desarmado", "area.planchado", "almacen.view", "stats.view"],
+  pintura: ["produccion.write", "area.preparado", "area.pintura", "area.pulido", "almacen.view", "stats.view"],
   calidad: ["calidad.write", "entrega.write", "stats.view"],
-  finanzas: ["pagos.write", "caja.view", "stats.view"],
+  finanzas: ["pagos.write", "caja.view", "finanzas.margen", "stats.view"],
   almacen: ["almacen.write", "almacen.view", "catalogo.write", "stats.view"],
-  // técnico: recibe materiales, ve lo que le entregaron y su cuota
+  // técnico / destajero: ve sus trabajos asignados, registra avance y evidencia,
+  // recibe materiales y ve su cuota. No ve precios, pagos ni costos.
   tecnico: ["tecnico.panel", "stats.view"],
   viewer: ["stats.view"],
 };
@@ -109,17 +144,17 @@ export const ROLE_INFO: Record<
   { label: string; desc: string; grupo: GrupoRol; hex: string }
 > = {
   superadmin: { label: "Superadmin", desc: "Gestiona cuentas, roles y accesos", grupo: "Gestión", hex: "#f43f5e" },
-  dueno: { label: "Dueño", desc: "Todo el negocio y fija las cuotas de material del personal", grupo: "Gestión", hex: "#f59e0b" },
+  dueno: { label: "Dueño", desc: "Todo el negocio: paga destajos, fija cuotas y ve la auditoría", grupo: "Gestión", hex: "#f59e0b" },
   admin: { label: "Administrador", desc: "Opera el negocio y entrega materiales a los técnicos", grupo: "Gestión", hex: "#f97316" },
   comercial: { label: "Comercial", desc: "Clientes, órdenes, recepción y cotización", grupo: "Oficina", hex: "#38bdf8" },
   finanzas: { label: "Finanzas", desc: "Pagos, adelantos y saldos", grupo: "Oficina", hex: "#2dd4bf" },
   calidad: { label: "Calidad", desc: "Control de calidad y entrega", grupo: "Oficina", hex: "#a78bfa" },
-  taller: { label: "Jefe de taller", desc: "Aprueba las tres áreas", grupo: "Taller", hex: "#eab308" },
-  mecanica: { label: "Mecánica", desc: "Encargado del área de mecánica", grupo: "Taller", hex: "#fb923c" },
-  planchado: { label: "Planchado", desc: "Encargado del área de planchado", grupo: "Taller", hex: "#fbbf24" },
-  pintura: { label: "Pintura", desc: "Encargado del área de pintura", grupo: "Taller", hex: "#e879f9" },
+  taller: { label: "Jefe de taller", desc: "Control de producción: etapas, revisión, valorizaciones y calidad inicial", grupo: "Taller", hex: "#eab308" },
+  mecanica: { label: "Mecánica", desc: "Área antigua de mecánica", grupo: "Taller", hex: "#fb923c" },
+  planchado: { label: "Planchado", desc: "Encargado de desarmado y planchado", grupo: "Taller", hex: "#fbbf24" },
+  pintura: { label: "Pintura", desc: "Encargado de preparado, pintura y pulido", grupo: "Taller", hex: "#e879f9" },
   almacen: { label: "Almacén", desc: "Stock, ingresos de mercadería y recetas", grupo: "Almacén", hex: "#10b981" },
-  tecnico: { label: "Técnico", desc: "Recibe materiales del almacén y ve su cuota", grupo: "Taller", hex: "#60a5fa" },
+  tecnico: { label: "Técnico / destajero", desc: "Ve sus trabajos, registra avance y evidencia; recibe materiales", grupo: "Taller", hex: "#60a5fa" },
   viewer: { label: "Solo lectura", desc: "Ve el dashboard y el tablero", grupo: "Lectura", hex: "#94a3b8" },
 };
 
@@ -138,9 +173,17 @@ export const PERMISSION_LABEL: Record<Permission, string> = {
   "calidad.write": "Control de calidad",
   "entrega.write": "Entrega",
   "catalogo.write": "Catálogo",
-  "area.mecanica": "Área mecánica",
-  "area.planchado": "Área planchado",
-  "area.pintura": "Área pintura",
+  "area.mecanica": "Área mecánica (antigua)",
+  "area.desarmado": "Etapa desarmado",
+  "area.planchado": "Etapa planchado",
+  "area.preparado": "Etapa preparado",
+  "area.pintura": "Etapa pintura",
+  "area.armado": "Etapa armado",
+  "area.pulido": "Etapa pulido",
+  "produccion.revisar": "Revisar etapas terminadas",
+  "destajos.valorizar": "Valorizar destajos",
+  "destajos.pagar": "Autorizar y pagar destajos",
+  "excepciones.aprobar": "Autorizar entrega con saldo",
   "almacen.write": "Almacén (editar)",
   "almacen.view": "Almacén (ver)",
   "stats.view": "Dashboard y tablero",
@@ -148,6 +191,8 @@ export const PERMISSION_LABEL: Record<Permission, string> = {
   "cuotas.fijar": "Fijar cuotas de personal",
   "caja.view": "Caja y por cobrar",
   "tecnico.panel": "Mis materiales (técnico)",
+  "auditoria.view": "Historial de auditoría (quién cambió qué)",
+  "finanzas.margen": "Finanzas y margen por orden",
   "users.manage": "Gestionar cuentas",
 };
 

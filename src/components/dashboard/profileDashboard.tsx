@@ -11,6 +11,7 @@ import {
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { Check, KeyRound, Loader2, LogOut, Save, ShieldCheck, User } from "lucide-react";
 import { db } from "@/firebase/config";
+import { auditar, cambio } from "@/lib/auditoria";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { ALL_PERMISSIONS, ALL_ROLES, PERMISSION_LABEL, ROLE_INFO, permsFromRoles } from "@/lib/roles";
 import { btnDanger, btnGhost, btnPrimary, inputCls, stagger } from "@/components/kit";
@@ -47,7 +48,7 @@ export default function ProfileDashboard() {
   const [msgPass, setMsgPass] = useState<{ ok: boolean; text: string } | null>(null);
 
   if (!profile || !user) {
-    return <div className="flex-1 flex items-center justify-center text-white/50 text-sm">Cargando perfil…</div>;
+    return <div className="flex-1 flex items-center justify-center text-white/65 text-sm">Cargando perfil…</div>;
   }
 
   const rolPrincipal = ALL_ROLES.find((r) => profile.roles.includes(r)) ?? "viewer";
@@ -67,7 +68,15 @@ export default function ProfileDashboard() {
       setSavingNombre(true);
       setMsgNombre(null);
       // El perfil se actualiza solo (escucha en tiempo real)
+      const anterior = profile.nombre;
       await updateDoc(doc(db, "usuarios", user.uid), { nombre: nombre.trim(), actualizadoEn: serverTimestamp() });
+      auditar({
+        entidad: "USUARIO",
+        accion: "EDITAR",
+        entidadId: user.uid,
+        titulo: `Cambió su propio nombre (${user.email})`,
+        cambios: [cambio("Nombre", anterior, nombre.trim())].filter((c) => c.antes !== c.despues),
+      });
       setMsgNombre({ ok: true, text: "Nombre actualizado" });
     } catch (err) {
       setMsgNombre({ ok: false, text: err instanceof Error ? err.message : "No se pudo guardar" });
@@ -109,7 +118,7 @@ export default function ProfileDashboard() {
   return (
     <div className="flex flex-col gap-5 p-4 md:p-6 max-w-5xl w-full">
       {/* Cabecera */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6 flex flex-col sm:flex-row sm:items-center gap-5 rv-fade-up">
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05] p-6 flex flex-col sm:flex-row sm:items-center gap-5 rv-fade-up">
         <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(500px 200px at 0% 0%, ${color}22, transparent 70%)` }} />
         <div
           className="relative size-20 rounded-2xl flex items-center justify-center text-2xl font-semibold border rv-pop"
@@ -119,7 +128,7 @@ export default function ProfileDashboard() {
         </div>
         <div className="relative min-w-0 flex-1">
           <h1 className="text-2xl font-semibold tracking-tight truncate">{profile.nombre}</h1>
-          <p className="text-sm text-white/50 truncate">{profile.email}</p>
+          <p className="text-sm text-white/65 truncate">{profile.email}</p>
           <div className="flex flex-wrap gap-1.5 mt-3">
             {profile.roles.map((r) => (
               <span
@@ -147,21 +156,21 @@ export default function ProfileDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Datos */}
-        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex flex-col gap-4 rv-fade-up" style={stagger(1, 80)}>
+        <section className="rounded-2xl border border-white/10 bg-white/[0.05] p-5 flex flex-col gap-4 rv-fade-up" style={stagger(1, 80)}>
           <p className="text-sm font-medium flex items-center gap-2">
-            <User size={15} className="text-white/50" /> Mis datos
+            <User size={15} className="text-white/65" /> Mis datos
           </p>
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] text-white/50">Nombre visible</span>
+            <span className="text-[11px] text-white/65">Nombre visible</span>
             <input className={inputCls} value={nombre} onChange={(e) => setNombre(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] text-white/50">Correo de acceso</span>
+            <span className="text-[11px] text-white/65">Correo de acceso</span>
             <input className={cn(inputCls, "opacity-60")} value={profile.email} disabled />
-            <span className="text-[10px] text-white/35">Para cambiarlo, pídeselo a un superadmin.</span>
+            <span className="text-[10px] text-white/55">Para cambiarlo, pídeselo a un superadmin.</span>
           </label>
           {profile.creadoEn && (
-            <p className="text-[11px] text-white/35">Cuenta creada el {format(profile.creadoEn, "dd/MM/yyyy")}</p>
+            <p className="text-[11px] text-white/55">Cuenta creada el {format(profile.creadoEn, "dd/MM/yyyy")}</p>
           )}
           <Msg m={msgNombre} />
           <div className="flex justify-end mt-auto">
@@ -177,21 +186,21 @@ export default function ProfileDashboard() {
         </section>
 
         {/* Contraseña */}
-        <form onSubmit={cambiarPassword} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex flex-col gap-4 rv-fade-up" style={stagger(2, 80)}>
+        <form onSubmit={cambiarPassword} className="rounded-2xl border border-white/10 bg-white/[0.05] p-5 flex flex-col gap-4 rv-fade-up" style={stagger(2, 80)}>
           <p className="text-sm font-medium flex items-center gap-2">
-            <KeyRound size={15} className="text-white/50" /> Cambiar contraseña
+            <KeyRound size={15} className="text-white/65" /> Cambiar contraseña
           </p>
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] text-white/50">Contraseña actual</span>
+            <span className="text-[11px] text-white/65">Contraseña actual</span>
             <input className={inputCls} type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-white/50">Nueva</span>
+              <span className="text-[11px] text-white/65">Nueva</span>
               <input className={inputCls} type="password" autoComplete="new-password" value={nueva} onChange={(e) => setNueva(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-white/50">Repetir nueva</span>
+              <span className="text-[11px] text-white/65">Repetir nueva</span>
               <input className={inputCls} type="password" autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} />
             </label>
           </div>
@@ -205,9 +214,9 @@ export default function ProfileDashboard() {
       </div>
 
       {/* Permisos */}
-      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 rv-fade-up" style={stagger(3, 80)}>
+      <section className="rounded-2xl border border-white/10 bg-white/[0.05] p-5 rv-fade-up" style={stagger(3, 80)}>
         <p className="text-sm font-medium flex items-center gap-2 mb-4">
-          <ShieldCheck size={15} className="text-white/50" /> Lo que puedes hacer
+          <ShieldCheck size={15} className="text-white/65" /> Lo que puedes hacer
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           {ALL_PERMISSIONS.map((p, i) => {
@@ -217,14 +226,14 @@ export default function ProfileDashboard() {
                 key={p}
                 className={cn(
                   "flex items-center gap-2 text-xs rounded-lg px-3 py-2 border rv-fade-up",
-                  tiene ? "border-emerald-500/20 bg-emerald-500/[0.06] text-white/85" : "border-white/5 text-white/25",
+                  tiene ? "border-emerald-500/20 bg-emerald-500/[0.06] text-white/85" : "border-white/[0.08] text-white/40",
                 )}
                 style={stagger(i, 20)}
               >
                 <span
                   className={cn(
                     "size-4 rounded-full flex items-center justify-center shrink-0",
-                    tiene ? "bg-emerald-500 text-black" : "bg-white/5",
+                    tiene ? "bg-brand-600 text-white" : "bg-white/[0.07]",
                   )}
                 >
                   {tiene && <Check size={10} strokeWidth={3} />}

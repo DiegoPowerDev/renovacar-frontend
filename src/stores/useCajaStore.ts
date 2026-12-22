@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/firebase/config";
 import { actorActual, registrarActividad } from "@/lib/actividad";
+import { auditar, cambio } from "@/lib/auditoria";
 
 export type TipoCaja = "INGRESO" | "EGRESO";
 export type FuenteCaja = "PAGO" | "COMPRA" | "GASTO";
@@ -189,6 +190,18 @@ export const useCajaStore = create<CajaState>((set, get) => ({
       porNombre: actor.nombre,
       fecha: input.fecha ? Timestamp.fromDate(new Date(`${input.fecha}T12:00:00`)) : serverTimestamp(),
       creadoEn: serverTimestamp(),
+    });
+    auditar({
+      entidad: "CAJA",
+      accion: "CREAR",
+      titulo: `Gasto registrado: ${input.concepto.trim()}`,
+      cambios: [
+        cambio("Monto (S/)", null, monto),
+        cambio("Categoría", null, input.categoria || "Otros"),
+        cambio("Método", null, input.metodo || "EFECTIVO"),
+        ...(input.fecha ? [cambio("Fecha", null, input.fecha)] : []),
+        ...(input.nota?.trim() ? [cambio("Nota", null, input.nota.trim())] : []),
+      ],
     });
     registrarActividad({
       tipo: "PAGO",

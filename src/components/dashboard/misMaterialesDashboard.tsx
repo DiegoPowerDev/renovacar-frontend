@@ -29,14 +29,14 @@ export default function MisMaterialesDashboard() {
     <div className="flex flex-col gap-6 p-4 md:p-6 lg:p-8">
       <header className="rv-fade-up">
         <h1 className="text-2xl font-semibold text-white flex items-center gap-2">
-          <Boxes className="text-emerald-400" size={24} /> Mis materiales
+          <Boxes className="text-brand-300" size={24} /> Mis materiales
         </h1>
-        <p className="text-sm text-white/50 mt-0.5">Lo que te entregaron del almacén y lo que te queda de tu cuota.</p>
+        <p className="text-sm text-white/65 mt-0.5">Lo que te entregaron del almacén y lo que te queda de tu cuota.</p>
       </header>
 
       {error && <p className="text-sm text-rose-300">No se pudo cargar: {error}</p>}
 
-      <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+      <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
         <p className="text-sm font-medium text-white flex items-center gap-2">
           <Target size={16} className="text-amber-300" />
           {cuota ? `Tu cuota ${PERIODO_LABEL[cuota.periodo]}` : "Cuota"}
@@ -50,11 +50,11 @@ export default function MisMaterialesDashboard() {
                   <ProgressRing value={Math.min(u.pct, 100)} size={96} stroke={8} color={color}>
                     <div className="flex flex-col items-center">
                       <span className="text-lg font-semibold text-white tabular-nums">{Math.max(u.restante, 0)}</span>
-                      <span className="text-[10px] text-white/45">{u.unidad} libres</span>
+                      <span className="text-[10px] text-white/65">{u.unidad} libres</span>
                     </div>
                   </ProgressRing>
-                  <p className="text-xs text-white/80 mt-2 truncate max-w-full">{u.materialNombre}</p>
-                  <p className={cn("text-[11px]", u.restante < 0 ? "text-rose-300" : "text-white/40")}>
+                  <p className="text-xs text-white/85 mt-2 truncate max-w-full">{u.materialNombre}</p>
+                  <p className={cn("text-[11px]", u.restante < 0 ? "text-rose-300" : "text-white/60")}>
                     {u.usado} de {u.cantidad} {u.unidad}
                   </p>
                 </div>
@@ -62,12 +62,12 @@ export default function MisMaterialesDashboard() {
             })}
           </div>
         ) : (
-          <p className="text-xs text-white/40 mt-2">El dueño aún no te asignó una cuota de material.</p>
+          <p className="text-xs text-white/60 mt-2">El dueño aún no te asignó una cuota de material.</p>
         )}
       </section>
 
-      <section className="rounded-2xl border border-white/10 bg-white/[0.02] overflow-hidden">
-        <p className="text-sm font-medium text-white px-5 py-4 border-b border-white/[0.06] flex items-center gap-2">
+      <section className="rounded-2xl border border-white/10 bg-white/[0.04] overflow-hidden">
+        <p className="text-sm font-medium text-white px-5 py-4 border-b border-white/[0.09] flex items-center gap-2">
           <PackageCheck size={16} className="text-emerald-400" /> Material recibido
         </p>
         {mias.length === 0 ? (
@@ -75,16 +75,16 @@ export default function MisMaterialesDashboard() {
         ) : (
           <ul>
             {mias.map((e, i) => (
-              <li key={e.id} className="flex items-center gap-4 px-5 py-3 border-b border-white/[0.04] rv-fade-in" style={stagger(i, 20, 300)}>
+              <li key={e.id} className="flex items-center gap-4 px-5 py-3 border-b border-white/[0.08] rv-fade-in" style={stagger(i, 20, 300)}>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-white truncate">{e.materialNombre}</p>
-                  <p className="text-[11px] text-white/40">
+                  <p className="text-[11px] text-white/60">
                     Entregado por {e.porNombre} · {format(e.fecha, "dd MMM HH:mm", { locale: es })}
                     {e.placa ? ` · ${e.placa}` : ""}
                   </p>
                 </div>
                 <span className="text-sm text-white tabular-nums">
-                  {e.cantidad} <span className="text-white/40">{e.unidad}</span>
+                  {e.cantidad} <span className="text-white/60">{e.unidad}</span>
                 </span>
               </li>
             ))}
