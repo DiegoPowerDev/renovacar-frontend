@@ -8,4 +8,6 @@ export type AppUser = {
   roles: AppRole[];
   activo: boolean;
   creadoEn?: Date | null;
+  /** ya vio el recorrido de bienvenida */
+  tutorialVisto?: boolean;
 };

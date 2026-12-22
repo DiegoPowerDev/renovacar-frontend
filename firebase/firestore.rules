@@ -70,10 +70,11 @@ service cloud.firestore {
         && request.resource.data.roles == ['viewer']
         && request.resource.data.activo == true;
 
-      // El propio usuario solo puede cambiar su nombre
+      // El propio usuario solo puede cambiar su nombre (o marcar que vio el tutorial)
       allow update: if isActive()
         && request.auth.uid == uid
-        && soloCambia(['nombre', 'actualizadoEn']);
+        && (soloCambia(['nombre', 'actualizadoEn'])
+            || (soloCambia(['tutorialVisto']) && request.resource.data.tutorialVisto == true));
 
       allow delete: if false;
     }

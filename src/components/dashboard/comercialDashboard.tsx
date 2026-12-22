@@ -128,7 +128,7 @@ export default function ComercialDashboard() {
           </h1>
           <p className="text-sm text-white/65 mt-0.5">Del primer contacto al vehículo en el taller: leads, seguimiento y conversión.</p>
         </div>
-        <button type="button" className={cn(btnPrimary, "h-10 px-5")} onClick={() => setNuevo(true)}>
+        <button type="button" data-tour="nuevo-lead" className={cn(btnPrimary, "h-10 px-5")} onClick={() => setNuevo(true)}>
           <UserPlus size={16} /> Nuevo lead
         </button>
       </header>
@@ -163,7 +163,7 @@ export default function ComercialDashboard() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 justify-between">
-        <div className="flex gap-1 border-b border-white/10">
+        <div data-tour="pestanas" className="flex gap-1 border-b border-white/10">
           {(
             [
               ["embudo", "Embudo"],

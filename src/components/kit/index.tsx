@@ -311,6 +311,7 @@ export function KpiTile({
   const Comp = onClick ? "button" : "div";
   return (
     <Comp
+      data-tour="kpi"
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cn(

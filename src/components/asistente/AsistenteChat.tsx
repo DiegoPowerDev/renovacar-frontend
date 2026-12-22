@@ -83,6 +83,7 @@ export default function AsistenteChat() {
           onClick={alternar}
           title="Asistente (Ctrl+J)"
           aria-label="Abrir asistente"
+          data-tour="asistente"
           className="group fixed bottom-5 right-5 z-30 h-14 w-14 rounded-2xl rv-pop"
         >
           <span aria-hidden className="absolute inset-0 rounded-2xl bg-brand-400/30 rv-ping" />

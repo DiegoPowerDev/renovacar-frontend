@@ -76,6 +76,7 @@ function mapPerfil(
     roles: normalizarRoles(d.roles),
     activo: d.activo !== false,
     creadoEn: creado?.toDate?.() ?? null,
+    tutorialVisto: d.tutorialVisto === true,
   };
 }
 

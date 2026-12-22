@@ -233,6 +233,7 @@ export default function TableroDashboard() {
           </div>
           <button
             type="button"
+            data-tour="mis-pendientes"
             onClick={() => setSoloMias((v) => !v)}
             className={cn(
               "inline-flex items-center gap-2 h-9 px-3 rounded-lg border text-xs transition-colors",
@@ -260,7 +261,7 @@ export default function TableroDashboard() {
       </div>
 
       {/* Resumen por columna */}
-      <div className="flex gap-1.5 shrink-0 overflow-x-auto rv-scroll pb-1">
+      <div data-tour="resumen-etapas" className="flex gap-1.5 shrink-0 overflow-x-auto rv-scroll pb-1">
         {columnasVisibles.map((c, i) => {
           const n = porColumna.get(c.id)?.length ?? 0;
           return (
@@ -286,7 +287,7 @@ export default function TableroDashboard() {
       </div>
 
       {/* Kanban */}
-      <div className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden rv-scroll">
+      <div data-tour="kanban" className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden rv-scroll">
         <div className="flex gap-3 h-full min-w-max pb-2">
           {columnasVisibles.map((c, ci) => {
             const list = porColumna.get(c.id) ?? [];

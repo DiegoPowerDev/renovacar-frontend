@@ -129,7 +129,7 @@ export default function DashboardSidebar() {
   const puedeRegistrar = can("ordenes.write");
   const renderRegistrar = (compact: boolean) =>
     puedeRegistrar && (
-      <div className={cn("px-3 pb-2", compact && "flex justify-center")}>
+      <div data-tour="registrar" className={cn("px-3 pb-2", compact && "flex justify-center")}>
         <button
           type="button"
           onClick={() => {
@@ -154,7 +154,7 @@ export default function DashboardSidebar() {
     );
 
   const renderNav = (compact: boolean) => (
-    <nav className="flex flex-col gap-5 w-full px-3 py-2">
+    <nav data-tour="nav" className="flex flex-col gap-5 w-full px-3 py-2">
       {GRUPOS.map((g) => {
         const items = visibles.filter((s) => s.grupo === g);
         if (!items.length) return null;
@@ -173,7 +173,7 @@ export default function DashboardSidebar() {
   );
 
   const renderUser = (compact: boolean) => (
-    <div className={cn("flex items-center gap-3 rounded-xl p-2", !compact && "bg-white/[0.05] border border-white/[0.08]")}>
+    <div data-tour="usuario" className={cn("flex items-center gap-3 rounded-xl p-2", !compact && "bg-white/[0.05] border border-white/[0.08]")}>
       <button
         type="button"
         onClick={() => setSection("Perfil")}
@@ -252,6 +252,7 @@ export default function DashboardSidebar() {
           onClick={() => setMobileOpen(true)}
           className="p-2 rounded-lg text-white/85 hover:bg-white/10"
           aria-label="Abrir menú"
+          data-tour="menu-movil"
         >
           <Menu size={22} />
         </button>

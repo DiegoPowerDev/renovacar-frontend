@@ -12,6 +12,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { screens } from "@/content/screens";
 import RegistrarVehiculo from "@/components/registro/RegistrarVehiculo";
 import AsistenteChat from "@/components/asistente/AsistenteChat";
+import Ayuda from "@/components/tutorial/Ayuda";
 
 function Cargando({ texto, error }: { texto: string; error?: string | null }) {
   return (
@@ -87,7 +88,7 @@ export default function Home() {
       <EmberParticles count={10} maxOpacity={0.22} color="#fb923c" glow={2} />
 
       <DashboardSidebar />
-      <main className="relative z-10 flex-1 min-w-0 overflow-y-auto rv-scroll pt-14 md:pt-0">
+      <main className="relative z-10 flex-1 min-w-0 overflow-y-auto rv-scroll pt-14 md:pt-0 md:pr-9">
         {/* key: re-monta con animación al cambiar de sección */}
         <div key={current?.title} className="min-h-full flex flex-col rv-fade-in">
           <DashboardComponent />
@@ -97,6 +98,8 @@ export default function Home() {
       <RegistrarVehiculo />
       {/* asistente con IA (consultas y acciones con confirmación) */}
       <AsistenteChat />
+      {/* botón "?", manual por sección y recorridos guiados */}
+      <Ayuda />
     </div>
   );
 }
