@@ -3,7 +3,8 @@
 import { useEffect, useMemo } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { CarFront, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, X } from "lucide-react";
+import { useRegistroStore } from "@/stores/useRegistroStore";
 import { cn } from "@/lib/utils";
 import { useDashboardStore } from "@/stores/dashboardStore";
 import { screens, type GrupoMenu, type Screens } from "@/content/screens";
@@ -40,6 +41,7 @@ export default function DashboardSidebar() {
   const can = useAuthStore((s) => s.can);
   const profile = useAuthStore((s) => s.profile);
   const logout = useAuthStore((s) => s.logout);
+  const abrirRegistro = useRegistroStore((s) => s.abrir);
 
   // Contadores en vivo
   const ordenes = useOrdenesStore((s) => s.ordenes);
@@ -123,6 +125,33 @@ export default function DashboardSidebar() {
       </button>
     );
   };
+
+  const puedeRegistrar = can("ordenes.write");
+  const renderRegistrar = (compact: boolean) =>
+    puedeRegistrar && (
+      <div className={cn("px-3 pb-2", compact && "flex justify-center")}>
+        <button
+          type="button"
+          onClick={() => {
+            setMobileOpen(false);
+            abrirRegistro();
+          }}
+          title="Registrar vehículo"
+          className={cn(
+            "group relative overflow-hidden flex items-center gap-2 rounded-xl bg-emerald-500 text-black font-semibold text-[13px] transition hover:bg-emerald-400 active:scale-[0.98]",
+            compact ? "size-10 justify-center" : "w-full h-10 px-3",
+          )}
+        >
+          <span className="relative flex items-center justify-center">
+            <CarFront size={17} />
+            <Plus size={10} strokeWidth={3.5} className="absolute -top-1 -right-1.5 bg-emerald-500 rounded-full" />
+          </span>
+          {!compact && <span>Registrar vehículo</span>}
+          {/* destello que recorre el botón */}
+          <span aria-hidden className="absolute inset-y-0 -left-1/2 w-1/2 bg-white/25 skew-x-[-20deg] opacity-0 group-hover:opacity-100 group-hover:translate-x-[300%] transition-[transform,opacity] duration-700" />
+        </button>
+      </div>
+    );
 
   const renderNav = (compact: boolean) => (
     <nav className="flex flex-col gap-5 w-full px-3 py-2">
@@ -210,6 +239,7 @@ export default function DashboardSidebar() {
           </button>
         )}
 
+        {renderRegistrar(!open)}
         <div className="flex-1 overflow-y-auto rv-scroll py-1">{renderNav(!open)}</div>
 
         <div className="p-3 border-t border-white/[0.06] shrink-0">{renderUser(!open)}</div>
@@ -245,6 +275,7 @@ export default function DashboardSidebar() {
                 <X size={20} />
               </button>
             </div>
+            <div className="pt-3">{renderRegistrar(false)}</div>
             <div className="flex-1 overflow-y-auto py-3">{renderNav(false)}</div>
             <div className="p-3 border-t border-white/[0.06]">{renderUser(false)}</div>
           </div>

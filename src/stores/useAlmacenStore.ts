@@ -465,3 +465,111 @@ export const useAlmacenStore = create<AlmacenState>((set, get) => ({
     });
   },
 }));
+
+// ======================
+// SALIDAS MANUALES (asignar a vehículo / entregar a técnico)
+// ======================
+export const COL_ENTREGAS = "entregasMaterial";
+
+export type LineaSalida = { materialId: string; cantidad: number };
+
+export type SalidaManualInput = {
+  items: LineaSalida[];
+  /** si se indica, queda registro en entregasMaterial (quién → a quién) */
+  tecnico?: { uid: string; nombre: string } | null;
+  ordenNumero?: string | null;
+  placa?: string | null;
+  nota?: string | null;
+};
+
+/**
+ * Descuenta varios materiales en una sola transacción y deja el rastro:
+ * un movimiento SALIDA por material y, si hay técnico, una entrega.
+ * Permite stock negativo (igual que el consumo por receta) pero avisa al llamador.
+ */
+export async function salidaManual(input: SalidaManualInput) {
+  const items = input.items
+    .map((i) => ({ materialId: i.materialId, cantidad: redondear(Number(i.cantidad)) }))
+    .filter((i) => i.materialId && i.cantidad > 0);
+  if (!items.length) return [];
+
+  // agrupa por material (por si se repite en la lista)
+  const porMaterial = new Map<string, number>();
+  for (const i of items) porMaterial.set(i.materialId, redondear((porMaterial.get(i.materialId) || 0) + i.cantidad));
+
+  const actor = actorActual();
+  const destino = input.tecnico
+    ? `Entregado a ${input.tecnico.nombre}`
+    : input.placa
+      ? `Asignado al vehículo ${input.placa}`
+      : "Salida manual";
+  const nota = [destino, input.nota?.trim()].filter(Boolean).join(" · ");
+
+  const detalle = await runTransaction(db, async (tx) => {
+    const refs = [...porMaterial.keys()].map((id) => doc(db, COL_MAT, id));
+    const snaps = await Promise.all(refs.map((r) => tx.get(r)));
+    const out: Array<{ material: Material; cantidad: number; stockResultante: number }> = [];
+
+    snaps.forEach((snap) => {
+      if (!snap.exists()) throw new Error("Uno de los materiales ya no existe");
+      const mat = mapMaterial(snap.id, snap.data() as Record<string, unknown>);
+      const cantidad = porMaterial.get(mat.id)!;
+      out.push({ material: mat, cantidad, stockResultante: redondear(mat.stock - cantidad) });
+    });
+
+    for (const o of out) {
+      tx.update(doc(db, COL_MAT, o.material.id), {
+        stock: o.stockResultante,
+        actualizadoEn: serverTimestamp(),
+      });
+      tx.set(doc(collection(db, COL_MOV)), {
+        tipo: "SALIDA",
+        materialId: o.material.id,
+        materialNombre: o.material.nombre,
+        unidad: o.material.unidad,
+        cantidad: -o.cantidad,
+        stockResultante: o.stockResultante,
+        costoUnitario: o.material.costoUnitario,
+        ordenNumero: input.ordenNumero ?? null,
+        placa: input.placa ?? null,
+        tecnicoUid: input.tecnico?.uid ?? null,
+        tecnicoNombre: input.tecnico?.nombre ?? null,
+        nota,
+        porNombre: actor.nombre,
+        porUid: actor.uid,
+        fecha: serverTimestamp(),
+      });
+      if (input.tecnico) {
+        tx.set(doc(collection(db, COL_ENTREGAS)), {
+          materialId: o.material.id,
+          materialNombre: o.material.nombre,
+          unidad: o.material.unidad,
+          cantidad: o.cantidad,
+          costoUnitario: o.material.costoUnitario,
+          tecnicoUid: input.tecnico.uid,
+          tecnicoNombre: input.tecnico.nombre,
+          porUid: actor.uid,
+          porNombre: actor.nombre,
+          ordenNumero: input.ordenNumero ?? null,
+          placa: input.placa ?? null,
+          nota: input.nota?.trim() || null,
+          fecha: serverTimestamp(),
+        });
+      }
+    }
+    return out;
+  });
+
+  const resumen = detalle.map((d) => `${d.cantidad} ${d.material.unidad} ${d.material.nombre}`).join(", ");
+  registrarActividad({
+    tipo: "ALMACEN",
+    mensaje: input.tecnico
+      ? `${actor.nombre} entregó a ${input.tecnico.nombre}: ${resumen}`
+      : `Material asignado${input.placa ? ` a ${input.placa}` : ""}: ${resumen}`,
+    ordenNumero: input.ordenNumero ?? null,
+    placa: input.placa ?? null,
+    color: "#60a5fa",
+  });
+
+  return detalle;
+}

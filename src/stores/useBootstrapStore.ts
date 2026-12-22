@@ -1,4 +1,6 @@
 // src/stores/useBootstrapStore.ts
+import { usePersonalStore } from "@/stores/usePersonalStore";
+import { useCajaStore } from "@/stores/useCajaStore";
 import { create } from "zustand";
 import {
   collection,
@@ -265,6 +267,9 @@ export const useBootstrapStore = create<BootstrapState>((set, get) => ({
 
   stopRealtime: () => {
     get()._unsubs.forEach((u) => u());
+    // suscripciones bajo demanda (pantallas de personal y caja)
+    usePersonalStore.getState().unsubscribe();
+    useCajaStore.getState().unsubscribe();
     set({
       _unsubs: [],
       ready: false,

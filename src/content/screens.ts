@@ -5,7 +5,15 @@ import VehiclesDashboard from "@/components/dashboard/vehiclesDashboard";
 import MainDashboard from "@/components/dashboard/mainDashboard";
 import OrdenesDashboard from "@/components/dashboard/ordenesDashboard";
 import UsersAdminDashboard from "@/components/dashboard/usersAdminDashboard";
+import VisualizadorDashboard from "@/components/dashboard/visualizadorDashboard";
+import RegistrosDashboard from "@/components/dashboard/registrosDashboard";
+import PersonalDashboard from "@/components/dashboard/personalDashboard";
+import MisMaterialesDashboard from "@/components/dashboard/misMaterialesDashboard";
 import {
+  Boxes,
+  ClipboardList,
+  MonitorPlay,
+  Users,
   BookOpenText,
   BriefcaseBusiness,
   CarFront,
@@ -51,6 +59,14 @@ export const screens: Screens[] = [
     permission: "stats.view",
   },
   {
+    title: "Visualizador",
+    grupo: "Operación",
+    icon: MonitorPlay,
+    enable: true,
+    component: VisualizadorDashboard,
+    permission: "stats.view",
+  },
+  {
     title: "Órdenes",
     grupo: "Operación",
     icon: BriefcaseBusiness,
@@ -59,12 +75,36 @@ export const screens: Screens[] = [
     permission: "ordenes.write",
   },
   {
+    title: "Mis materiales",
+    grupo: "Operación",
+    icon: Boxes,
+    enable: true,
+    component: MisMaterialesDashboard,
+    permission: "tecnico.panel",
+  },
+  {
     title: "Almacén",
     grupo: "Gestión",
     icon: Warehouse,
     enable: true,
     component: AlmacenDashboard,
     permission: "almacen.view",
+  },
+  {
+    title: "Personal",
+    grupo: "Gestión",
+    icon: Users,
+    enable: true,
+    component: PersonalDashboard,
+    permission: "materiales.asignar",
+  },
+  {
+    title: "Registros",
+    grupo: "Gestión",
+    icon: ClipboardList,
+    enable: true,
+    component: RegistrosDashboard,
+    permission: "stats.view",
   },
   {
     title: "Clientes",

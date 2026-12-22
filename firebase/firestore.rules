@@ -34,9 +34,9 @@ service cloud.firestore {
       return isActive() && 'superadmin' in roles();
     }
 
-    // admin y superadmin operan todo el negocio
+    // dueño, administrador y superadmin operan todo el negocio
     function isAdmin() {
-      return isActive() && roles().hasAny(['admin', 'superadmin']);
+      return isActive() && roles().hasAny(['dueno', 'admin', 'superadmin']);
     }
 
     // admin/superadmin o cualquiera de los roles indicados
@@ -147,18 +147,59 @@ service cloud.firestore {
       allow read: if canRead();
       allow create, delete: if hasAny(['almacen']);
       // almacén edita todo; las áreas solo descuentan stock (consumo por receta)
+      // (comercial: material asignado al registrar un vehículo)
       allow update: if hasAny(['almacen'])
-        || (hasAny(['taller', 'mecanica', 'planchado', 'pintura'])
+        || (hasAny(['taller', 'mecanica', 'planchado', 'pintura', 'comercial'])
             && soloCambia(['stock', 'actualizadoEn']));
     }
 
     match /movimientosAlmacen/{id} {
       allow read: if canRead();
       allow create: if hasAny(['almacen'])
-        || (hasAny(['taller', 'mecanica', 'planchado', 'pintura'])
+        || (hasAny(['taller', 'mecanica', 'planchado', 'pintura', 'comercial'])
             && request.resource.data.tipo == 'SALIDA');
       // el historial no se edita ni se borra
       allow update, delete: if false;
+    }
+
+    // ======================
+    // PERSONAL: entregas de material a técnicos y cuotas
+    // ======================
+    match /entregasMaterial/{id} {
+      // gestión y almacén ven todo; el técnico solo lo suyo
+      allow read: if hasAny(['almacen'])
+        || (isActive() && resource.data.tecnicoUid == request.auth.uid);
+      // entrega el dueño / administrador, siempre a su nombre
+      allow create: if isAdmin()
+        && request.resource.data.porUid == request.auth.uid
+        && request.resource.data.tecnicoUid is string
+        && request.resource.data.cantidad is number
+        && request.resource.data.cantidad > 0;
+      // historial inmutable
+      allow update, delete: if false;
+    }
+
+    match /cuotasPersonal/{uid} {
+      allow read: if isAdmin() || (isActive() && request.auth.uid == uid);
+      // solo el dueño (o superadmin) fija cuotas
+      allow write: if isActive() && roles().hasAny(['dueno', 'superadmin']);
+    }
+
+    // ======================
+    // CAJA: egresos manuales (los ingresos son los pagos de las órdenes)
+    // ======================
+    match /egresos/{id} {
+      allow read: if hasAny(['finanzas']);
+      allow create: if hasAny(['finanzas'])
+        && request.resource.data.monto is number
+        && request.resource.data.monto > 0
+        && request.resource.data.concepto is string;
+      allow update, delete: if false;
+    }
+
+    // Lectura de todos los pagos (libro de caja) vía collection group
+    match /{path=**}/pagos/{pagoId} {
+      allow read: if canRead();
     }
 
     // ======================

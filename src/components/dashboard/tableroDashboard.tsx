@@ -9,6 +9,7 @@ import {
   Search,
   SquareKanban,
   UserCheck,
+  Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -31,12 +32,14 @@ import {
   FlujoSegmentos,
   LiveDot,
   PlacaBadge,
+  btnPrimary,
   formatoSoles,
   inputCls,
   stagger,
   useAhora,
 } from "@/components/kit";
 import OrdenPanel from "@/components/flujo/OrdenPanel";
+import { useRegistroStore } from "@/stores/useRegistroStore";
 import { PASO_ICON } from "@/components/flujo/pasoMeta";
 
 type Columna = PasoId | "FINALIZADA";
@@ -126,6 +129,7 @@ function TarjetaOrden({
 export default function TableroDashboard() {
   const ordenes = useOrdenesStore((s) => s.ordenes);
   const can = useAuthStore((s) => s.can);
+  const abrirRegistro = useRegistroStore((s) => s.abrir);
 
   const [search, setSearch] = useState("");
   const [soloMias, setSoloMias] = useState(false);
@@ -232,6 +236,11 @@ export default function TableroDashboard() {
               {misPendientes}
             </span>
           </button>
+          {can("ordenes.write") && (
+            <button type="button" className={btnPrimary} onClick={() => abrirRegistro()}>
+              <Plus size={15} /> Registrar vehículo
+            </button>
+          )}
         </div>
       </div>
 

@@ -92,7 +92,7 @@ function permisosDe(profile: AppUser | null) {
     hasRole: (...rs: AppRole[]) => {
       if (!profile) return false;
       if (roles.includes("superadmin")) return true;
-      if (roles.includes("admin") && !rs.includes("superadmin")) return true;
+      if ((roles.includes("dueno") || roles.includes("admin")) && !rs.includes("superadmin")) return true;
       return rs.some((r) => roles.includes(r));
     },
   };

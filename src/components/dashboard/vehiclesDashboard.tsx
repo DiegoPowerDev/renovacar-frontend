@@ -27,6 +27,8 @@ import {
   X,
 } from "lucide-react";
 import { formatDate } from "date-fns";
+import { ClipboardPlus } from "lucide-react";
+import { useRegistroStore } from "@/stores/useRegistroStore";
 
 type VehiculoForm = {
   placa: string;
@@ -242,6 +244,8 @@ export default function VehiclessDashboard() {
     setFormError("");
   };
 
+  const abrirRegistro = useRegistroStore((s) => s.abrir);
+
   const cancelarEdicion = () => {
     if (!seleccionado) return;
     setForm({
@@ -409,6 +413,15 @@ export default function VehiclessDashboard() {
           >
             <Plus size={16} className="mr-1.5" />
             Nuevo
+          </Button>
+          <Button
+            onClick={() => abrirRegistro()}
+            variant="outline"
+            className="shrink-0"
+            title="Registrar el ingreso al taller: etapas, piezas y material"
+          >
+            <ClipboardPlus size={16} className="mr-1.5" />
+            Registrar ingreso
           </Button>
         </div>
       </div>

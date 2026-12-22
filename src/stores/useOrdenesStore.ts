@@ -1,4 +1,10 @@
 const { increment } = await import("firebase/firestore");
+import {
+  normalizarMaterialesAsignados,
+  normalizarPiezas,
+  type MaterialAsignado,
+  type PiezaTrabajo,
+} from "@/lib/piezas";
 import { create } from "zustand";
 import {
   collection,
@@ -209,6 +215,10 @@ export type OrdenTrabajo = {
   flujo: FlujoOrden | null;
   /** MANUAL | LAIA (chatbot) */
   origen?: string | null;
+  /** piezas de carrocería a trabajar (registro de vehículo) */
+  piezas: PiezaTrabajo[];
+  /** materiales asignados al vehículo al registrarlo */
+  materialesAsignados: MaterialAsignado[];
 
   controlCalidad?: {
     aprobado: boolean;
@@ -234,6 +244,7 @@ export type OrdenTrabajo = {
 export type CrearOrdenInput = {
   placa: string;
   areas?: Area[];
+  piezas?: PiezaTrabajo[];
   fechaPrometida?: string;
   observaciones?: string;
   kilometraje?: number;
@@ -515,6 +526,8 @@ export function mapOrden(
     areas: normalizarAreas(data.areas),
     flujo: mapFlujo(data.flujo),
     origen: (data.origen as string) || null,
+    piezas: normalizarPiezas(data.piezas),
+    materialesAsignados: normalizarMaterialesAsignados(data.materialesAsignados),
     controlCalidad: cc
       ? {
           aprobado: !!cc.aprobado,
@@ -737,6 +750,8 @@ export const useOrdenesStore = create<OrdenesState>((set, get) => ({
       areas: normalizarAreas(data.areas),
       flujo: {},
       origen: "MANUAL",
+      piezas: data.piezas ?? [],
+      materialesAsignados: [],
       observaciones: data.observaciones?.trim() || null,
       kilometraje: data.kilometraje ?? null,
       nivelCombustible: data.nivelCombustible?.trim() || null,

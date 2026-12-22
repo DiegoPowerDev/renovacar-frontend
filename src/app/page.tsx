@@ -10,6 +10,7 @@ import { useDashboardStore } from "@/stores/dashboardStore";
 import { useBootstrapStore } from "@/stores/useBootstrapStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { screens } from "@/content/screens";
+import RegistrarVehiculo from "@/components/registro/RegistrarVehiculo";
 
 function Cargando({ texto, error }: { texto: string; error?: string | null }) {
   return (
@@ -91,6 +92,8 @@ export default function Home() {
           <DashboardComponent />
         </div>
       </main>
+      {/* asistente global "Registrar vehículo" (se abre desde el menú, tablero, etc.) */}
+      <RegistrarVehiculo />
     </div>
   );
 }
