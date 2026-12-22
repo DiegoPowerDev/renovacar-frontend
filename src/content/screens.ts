@@ -13,8 +13,10 @@ import ProduccionDashboard from "@/components/dashboard/produccionDashboard";
 import MisTrabajosDashboard from "@/components/dashboard/misTrabajosDashboard";
 import AuditoriaDashboard from "@/components/dashboard/auditoriaDashboard";
 import FinanzasDashboard from "@/components/dashboard/finanzasDashboard";
+import ComercialDashboard from "@/components/dashboard/comercialDashboard";
 import {
   Factory,
+  Megaphone,
   ScrollText,
   TrendingUp,
   Hammer,
@@ -73,6 +75,14 @@ export const screens: Screens[] = [
     enable: true,
     component: VisualizadorDashboard,
     permission: "stats.view",
+  },
+  {
+    title: "Comercial",
+    grupo: "Operación",
+    icon: Megaphone,
+    enable: true,
+    component: ComercialDashboard,
+    permission: "leads.write",
   },
   {
     title: "Órdenes",

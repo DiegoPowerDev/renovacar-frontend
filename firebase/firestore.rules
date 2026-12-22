@@ -289,6 +289,45 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ======================
+    // COMERCIAL: leads, su historial de contactos e inversión publicitaria
+    // ======================
+    match /leads/{id} {
+      allow read: if hasAny(['comercial']);
+      // el taller lee el lead puntual al registrar el ingreso del vehículo
+      allow get: if hasAny(['taller']);
+      allow create: if hasAny(['comercial'])
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.creadoPorUid == request.auth.uid;
+      allow update: if hasAny(['comercial'])
+        && request.resource.data.creadoPorUid == resource.data.creadoPorUid
+        && request.resource.data.numero == resource.data.numero;
+      // conversión hecha desde el registro del vehículo por el taller
+      allow update: if hasAny(['taller'])
+        && request.resource.data.estado == 'VEHICULO_INGRESADO'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['estado', 'ordenNumero', 'placa', 'clienteId', 'proximoSeguimiento',
+                       'motivoPerdida', 'detallePerdida', 'actualizadoEn', 'hitos']);
+      allow delete: if false;
+
+      match /interacciones/{iid} {
+        allow read: if hasAny(['comercial']);
+        allow create: if (hasAny(['comercial'])
+            || (hasAny(['taller']) && request.resource.data.estadoDespues == 'VEHICULO_INGRESADO'))
+          && request.resource.data.porUid == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    match /inversionMarketing/{id} {
+      allow read: if hasAny(['comercial', 'finanzas']);
+      allow write: if hasAny(['comercial', 'finanzas'])
+        && request.resource.data.monto is number
+        && request.resource.data.monto >= 0
+        && request.resource.data.porUid == request.auth.uid;
+    }
+
     match /egresos/{id} {
       allow read: if hasAny(['finanzas']);
       allow create: if hasAny(['finanzas'])

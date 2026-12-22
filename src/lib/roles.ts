@@ -47,6 +47,7 @@ export type Permission =
   | "tecnico.panel"
   | "auditoria.view"
   | "finanzas.margen"
+  | "leads.write"
   | "users.manage";
 
 export const ALL_PERMISSIONS: Permission[] = [
@@ -79,6 +80,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   "tecnico.panel",
   "auditoria.view",
   "finanzas.margen",
+  "leads.write",
   "users.manage",
 ];
 
@@ -106,6 +108,7 @@ export const ROLE_PERMS: Record<AppRole, Permission[]> = {
   dueno: DUENO,
   admin: NEGOCIO,
   comercial: [
+    "leads.write",
     "clientes.write",
     "vehiculos.write",
     "ordenes.write",
@@ -146,7 +149,7 @@ export const ROLE_INFO: Record<
   superadmin: { label: "Superadmin", desc: "Gestiona cuentas, roles y accesos", grupo: "Gestión", hex: "#f43f5e" },
   dueno: { label: "Dueño", desc: "Todo el negocio: paga destajos, fija cuotas y ve la auditoría", grupo: "Gestión", hex: "#f59e0b" },
   admin: { label: "Administrador", desc: "Opera el negocio y entrega materiales a los técnicos", grupo: "Gestión", hex: "#f97316" },
-  comercial: { label: "Comercial", desc: "Clientes, órdenes, recepción y cotización", grupo: "Oficina", hex: "#38bdf8" },
+  comercial: { label: "Comercial", desc: "Leads, seguimiento, clientes, órdenes y cotización", grupo: "Oficina", hex: "#38bdf8" },
   finanzas: { label: "Finanzas", desc: "Pagos, adelantos y saldos", grupo: "Oficina", hex: "#2dd4bf" },
   calidad: { label: "Calidad", desc: "Control de calidad y entrega", grupo: "Oficina", hex: "#a78bfa" },
   taller: { label: "Jefe de taller", desc: "Control de producción: etapas, revisión, valorizaciones y calidad inicial", grupo: "Taller", hex: "#eab308" },
@@ -193,6 +196,7 @@ export const PERMISSION_LABEL: Record<Permission, string> = {
   "tecnico.panel": "Mis materiales (técnico)",
   "auditoria.view": "Historial de auditoría (quién cambió qué)",
   "finanzas.margen": "Finanzas y margen por orden",
+  "leads.write": "Leads y seguimiento comercial",
   "users.manage": "Gestionar cuentas",
 };
 

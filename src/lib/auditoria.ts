@@ -25,6 +25,7 @@ export type EntidadAuditoria =
   | "CATALOGO"
   | "CAJA"
   | "COSTO_ORDEN"
+  | "LEAD"
   | "USUARIO";
 
 export const ENTIDAD_LABEL: Record<EntidadAuditoria, string> = {
@@ -43,6 +44,7 @@ export const ENTIDAD_LABEL: Record<EntidadAuditoria, string> = {
   CATALOGO: "Catálogo",
   CAJA: "Caja / gastos",
   COSTO_ORDEN: "Costos de órdenes",
+  LEAD: "Leads / comercial",
   USUARIO: "Usuarios y accesos",
 };
 
@@ -62,6 +64,7 @@ export const ENTIDAD_COLOR: Record<EntidadAuditoria, string> = {
   CATALOGO: "#c084fc",
   CAJA: "#fb7185",
   COSTO_ORDEN: "#a78bfa",
+  LEAD: "#0ea5e9",
   USUARIO: "#f43f5e",
 };
 

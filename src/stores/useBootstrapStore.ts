@@ -1,6 +1,7 @@
 // src/stores/useBootstrapStore.ts
 import { usePersonalStore } from "@/stores/usePersonalStore";
 import { useFinanzasStore } from "@/stores/useFinanzasStore";
+import { useLeadsStore } from "@/stores/useLeadsStore";
 import { useProduccionStore } from "@/stores/useProduccionStore";
 import { useCajaStore } from "@/stores/useCajaStore";
 import { create } from "zustand";
@@ -274,6 +275,7 @@ export const useBootstrapStore = create<BootstrapState>((set, get) => ({
     useCajaStore.getState().unsubscribe();
     useProduccionStore.getState().unsubscribe();
     useFinanzasStore.getState().unsubscribe();
+    useLeadsStore.getState().unsubscribe();
     set({
       _unsubs: [],
       ready: false,

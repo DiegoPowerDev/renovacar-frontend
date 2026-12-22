@@ -57,7 +57,7 @@ export default function RegistrarVehiculo() {
 }
 
 function Asistente() {
-  const { placaInicial, cerrar, registrar, enfocar } = useRegistroStore();
+  const { placaInicial, leadOrigen, cerrar, registrar, enfocar } = useRegistroStore();
   const setSection = useDashboardStore((s) => s.setSection);
   const can = useAuthStore((s) => s.can);
   const vehiculos = useVehiculosStore((s) => s.vehiculos);
@@ -69,21 +69,30 @@ function Asistente() {
   // ----- estado -----
   const [paso, setPaso] = useState(0);
   const [placa, setPlaca] = useState(placaInicial);
-  const [marca, setMarca] = useState("");
-  const [modelo, setModelo] = useState("");
+  const [marca, setMarca] = useState(leadOrigen?.marca ?? "");
+  const [modelo, setModelo] = useState(leadOrigen?.modelo ?? "");
   const [anio, setAnio] = useState("");
   const [color, setColor] = useState("");
-  const [clienteModo, setClienteModo] = useState<"existente" | "nuevo">("existente");
-  const [clienteId, setClienteId] = useState("");
+  // desde un lead: si el teléfono ya es de un cliente se usa ese; si no, cliente nuevo precargado
+  const clienteDelLead = leadOrigen?.telefono
+    ? clientes.find((c) => {
+        const t = (leadOrigen.telefono ?? "").replace(/\D/g, "").slice(-9);
+        return t.length >= 6 && [c.telefono, c.whatsapp].some((x) => (x ?? "").replace(/\D/g, "").slice(-9) === t);
+      })
+    : undefined;
+  const [clienteModo, setClienteModo] = useState<"existente" | "nuevo">(leadOrigen && !clienteDelLead ? "nuevo" : "existente");
+  const [clienteId, setClienteId] = useState(clienteDelLead?.id ?? "");
   const [buscaCliente, setBuscaCliente] = useState("");
-  const [cNombre, setCNombre] = useState("");
+  const [cNombre, setCNombre] = useState(leadOrigen?.nombre ?? "");
   const [cDni, setCDni] = useState("");
-  const [cTel, setCTel] = useState("");
+  const [cTel, setCTel] = useState(leadOrigen?.telefono ?? "");
   const [km, setKm] = useState("");
   const [combustible, setCombustible] = useState("");
   const [areas, setAreas] = useState<Area[]>([]);
   const [fechaPrometida, setFechaPrometida] = useState("");
-  const [observaciones, setObservaciones] = useState("");
+  const [observaciones, setObservaciones] = useState(
+    leadOrigen ? [leadOrigen.servicio, `Lead ${leadOrigen.numero}`].filter(Boolean).join(" · ") : "",
+  );
   const [piezas, setPiezas] = useState<Partial<Record<PiezaId, Area[]>>>({});
   const [piezaHover, setPiezaHover] = useState<PiezaId | null>(null);
   const [lineas, setLineas] = useState<Linea[]>([]);
@@ -239,6 +248,7 @@ function Asistente() {
         nivelCombustible: combustible || undefined,
         fechaPrometida: fechaPrometida || undefined,
         observaciones: observaciones || undefined,
+        leadId: leadOrigen?.id ?? null,
       });
       setResultado(r);
     } catch (e) {
@@ -285,7 +295,11 @@ function Asistente() {
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-white">Registrar vehículo</h2>
                 <p className="text-xs text-white/65 truncate">
-                  {resultado ? "Ingreso registrado" : "Etapas, piezas a trabajar y material asignado"}
+                  {resultado
+                    ? "Ingreso registrado"
+                    : leadOrigen
+                      ? `Desde el lead ${leadOrigen.numero} · ${leadOrigen.nombre}`
+                      : "Etapas, piezas a trabajar y material asignado"}
                 </p>
               </div>
             </div>

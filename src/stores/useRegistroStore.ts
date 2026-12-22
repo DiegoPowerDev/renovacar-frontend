@@ -34,25 +34,42 @@ export type RegistroInput = {
   nivelCombustible?: string;
   fechaPrometida?: string;
   observaciones?: string;
+  /** lead comercial que origina el ingreso */
+  leadId?: string | null;
+};
+
+/** Datos de un lead para precargar el asistente */
+export type LeadOrigen = {
+  id: string;
+  numero: string;
+  nombre: string;
+  telefono: string | null;
+  marca: string | null;
+  modelo: string | null;
+  servicio: string | null;
+  responsableUid: string | null;
+  responsableNombre: string | null;
 };
 
 type RegistroState = {
   abierto: boolean;
   placaInicial: string;
+  leadOrigen: LeadOrigen | null;
   /** orden que el visualizador debe enfocar al abrirse */
   ordenFoco: string | null;
-  abrir: (placa?: string) => void;
+  abrir: (placa?: string, lead?: LeadOrigen | null) => void;
   cerrar: () => void;
   enfocar: (numero: string | null) => void;
   registrar: (input: RegistroInput) => Promise<{ orden: OrdenTrabajo; avisos: string[] }>;
 };
 
-export const useRegistroStore = create<RegistroState>((set) => ({
+export const useRegistroStore = create<RegistroState>((set, get) => ({
   abierto: false,
   placaInicial: "",
+  leadOrigen: null,
   ordenFoco: null,
-  abrir: (placa = "") => set({ abierto: true, placaInicial: placa }),
-  cerrar: () => set({ abierto: false, placaInicial: "" }),
+  abrir: (placa = "", lead = null) => set({ abierto: true, placaInicial: placa, leadOrigen: lead }),
+  cerrar: () => set({ abierto: false, placaInicial: "", leadOrigen: null }),
   enfocar: (numero) => set({ ordenFoco: numero }),
 
   registrar: async (input) => {
@@ -131,6 +148,24 @@ export const useRegistroStore = create<RegistroState>((set) => ({
       } catch (err) {
         // la orden ya existe: no se pierde el registro, solo se avisa
         avisos.push(`La orden se creó, pero no se pudo descontar el material: ${(err as Error).message}`);
+      }
+    }
+
+    // 4) Lead comercial: la orden guarda su responsable y el lead se cierra como ingresado
+    const lead = input.leadId ? get().leadOrigen : null;
+    if (lead && lead.id === input.leadId) {
+      try {
+        await updateDoc(doc(db, "ordenes", orden.id), {
+          leadId: lead.id,
+          leadNumero: lead.numero,
+          responsableComercialUid: lead.responsableUid,
+          responsableComercialNombre: lead.responsableNombre,
+          actualizadoEn: serverTimestamp(),
+        });
+        const { useLeadsStore } = await import("@/stores/useLeadsStore");
+        await useLeadsStore.getState().marcarIngresado(lead.id, { numero: orden.numero, placa, clienteId: orden.clienteId || null });
+      } catch (err) {
+        avisos.push(`La orden se creó, pero no se pudo cerrar el lead ${lead.numero}: ${(err as Error).message}`);
       }
     }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { differenceInCalendarDays } from "date-fns";
 import {
   AlertTriangle,
@@ -171,6 +171,19 @@ export default function TableroDashboard() {
   );
   const activas = filtradas.filter((o) => !o.entrega).length;
 
+  // clic en el resumen: desplaza el tablero hasta esa columna y la resalta un momento
+  const columnasRef = useRef(new Map<string, HTMLElement>());
+  const [resaltada, setResaltada] = useState<string | null>(null);
+  const timerResalte = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const irAColumna = (id: string) => {
+    const el = columnasRef.current.get(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    setResaltada(id);
+    if (timerResalte.current) clearTimeout(timerResalte.current);
+    timerResalte.current = setTimeout(() => setResaltada(null), 1600);
+  };
+
   // ocultar columnas de áreas sin órdenes cuando se filtra por área
   // Mecánica (área antigua) solo aparece si todavía hay órdenes en esa columna
   const columnasVisibles = COLUMNAS.filter(
@@ -182,18 +195,18 @@ export default function TableroDashboard() {
   return (
     <div className="flex flex-col h-full min-h-0 p-4 md:p-6 gap-4">
       {/* Cabecera */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 shrink-0 rv-fade-up">
-        <div>
-          <h1 className="text-xl font-semibold text-white flex items-center gap-2">
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3 shrink-0 rv-fade-up">
+        <div className="shrink-0">
+          <h1 className="text-xl font-semibold text-white flex items-center gap-2 whitespace-nowrap">
             <SquareKanban size={22} className="text-brand-300" /> Tablero del taller
           </h1>
-          <p className="text-sm text-white/65 flex items-center gap-2 mt-0.5">
+          <p className="text-sm text-white/65 flex items-center gap-2 mt-0.5 whitespace-nowrap">
             <LiveDot /> En vivo ·{" "}
             <AnimatedNumber value={activas} /> órdenes activas
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 xl:justify-end">
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
             <input
@@ -251,9 +264,15 @@ export default function TableroDashboard() {
         {columnasVisibles.map((c, i) => {
           const n = porColumna.get(c.id)?.length ?? 0;
           return (
-            <div
+            <button
+              type="button"
               key={c.id}
-              className="flex-1 min-w-24 rounded-lg px-2.5 py-1.5 border border-white/[0.08] bg-white/[0.05] rv-fade-up"
+              onClick={() => irAColumna(c.id)}
+              title={`Ir a ${c.label}`}
+              className={cn(
+                "flex-1 min-w-24 text-left rounded-lg px-2.5 py-1.5 border bg-white/[0.05] rv-fade-up transition-colors hover:bg-white/[0.09] hover:border-white/20",
+                resaltada === c.id ? "border-white/40" : "border-white/[0.08]",
+              )}
               style={stagger(i, 40)}
             >
               <div className="h-1 rounded-full mb-1.5" style={{ backgroundColor: c.hex, opacity: n ? 1 : 0.25 }} />
@@ -261,7 +280,7 @@ export default function TableroDashboard() {
               <p className="text-lg font-semibold text-white leading-tight">
                 <AnimatedNumber value={n} />
               </p>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -275,8 +294,15 @@ export default function TableroDashboard() {
             return (
               <section
                 key={c.id}
-                className="w-64 shrink-0 flex flex-col rounded-2xl border border-white/10 bg-white/[0.045] rv-fade-up"
-                style={stagger(ci, 60)}
+                ref={(el) => {
+                  if (el) columnasRef.current.set(c.id, el);
+                  else columnasRef.current.delete(c.id);
+                }}
+                className={cn(
+                  "w-64 shrink-0 flex flex-col rounded-2xl border bg-white/[0.045] rv-fade-up transition-[border-color,box-shadow] duration-500",
+                  resaltada === c.id ? "border-white/45" : "border-white/10",
+                )}
+                style={{ ...stagger(ci, 60), boxShadow: resaltada === c.id ? `0 0 0 2px ${c.hex}66` : undefined }}
               >
                 <header className="flex items-center justify-between px-3 py-2.5 border-b border-white/[0.08]">
                   <div className="flex items-center gap-2">
