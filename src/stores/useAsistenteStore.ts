@@ -3,7 +3,7 @@
 // servidor (modelo) → llamadas → consultas al instante / acciones con confirmación → servidor…
 // Cada vuelta queda guardada en el servidor (historial por usuario).
 import { create } from "zustand";
-import { collection, doc, getDoc, getDocs, orderBy, query } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, orderBy, query, where, type Timestamp } from "firebase/firestore";
 import { db } from "@/firebase/config";
 import { useAuthStore } from "@/stores/useAuthStore";
 import {
@@ -75,6 +75,8 @@ type AsistenteState = {
   _uid: string | null;
   /** cambia al empezar/abrir otra conversación: descarta respuestas viejas */
   _epoca: number;
+  /** uid para el que ya se restauró la última conversación al abrir */
+  _restaurado: string | null;
 
   abrir: () => void;
   cerrar: () => void;
@@ -218,6 +220,29 @@ export const useAsistenteStore = create<AsistenteState>((set, get) => {
     }
   }
 
+  /** Abre la conversación propia más reciente (si hay) */
+  async function restaurarUltima(uid: string) {
+    const epoca = get()._epoca;
+    set({ cargando: true });
+    try {
+      const snap = await getDocs(query(collection(db, COL_CONVERSACIONES), where("uid", "==", uid)));
+      const ms = (v: unknown) => (v as Timestamp | undefined)?.toMillis?.() ?? 0;
+      const ultima = snap.docs
+        .map((d) => ({ id: d.id, t: ms(d.data().actualizadoEn) }))
+        .sort((a, b) => b.t - a.t)[0];
+      // si mientras tanto empezó a escribir o abrió otra, no la pisa
+      const s = get();
+      if (s._epoca !== epoca || s.mensajes.length || s.conversacionId) {
+        if (s._epoca === epoca) set({ cargando: false });
+        return;
+      }
+      if (ultima) await get().abrirConversacion(ultima.id);
+      else set({ cargando: false });
+    } catch {
+      if (get()._epoca === epoca) set({ cargando: false });
+    }
+  }
+
   return {
     abierto: false,
     vista: "chat",
@@ -230,11 +255,19 @@ export const useAsistenteStore = create<AsistenteState>((set, get) => {
     _lote: null,
     _uid: null,
     _epoca: 0,
+    _restaurado: null,
 
     abrir: () => {
       const uid = useAuthStore.getState().user?.uid ?? null;
       if (get()._uid !== uid) get().nueva();
       set({ abierto: true, _uid: uid });
+      // Primera apertura de la sesión: retoma la última conversación.
+      // Una conversación nueva solo se empieza con el botón «Nueva conversación».
+      if (uid && get()._restaurado !== uid) {
+        set({ _restaurado: uid });
+        const s = get();
+        if (!s.conversacionId && !s.mensajes.length) void restaurarUltima(uid);
+      }
     },
     cerrar: () => set({ abierto: false }),
     alternar: () => (get().abierto ? get().cerrar() : get().abrir()),
