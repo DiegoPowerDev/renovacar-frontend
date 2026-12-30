@@ -74,6 +74,7 @@ export default function Home() {
   }, [section, visibleScreens, setSection]);
 
   if (authLoading || !user || !profile) return <Cargando texto="Verificando sesión…" />;
+  const esSuperadmin = profile.roles.includes("superadmin");
   if (loading || !ready) return <Cargando texto="Cargando Renova Car…" error={error} />;
 
   const current =
@@ -104,8 +105,8 @@ export default function Home() {
       </main>
       {/* asistente global "Registrar vehículo" (se abre desde el menú, tablero, etc.) */}
       <RegistrarVehiculo />
-      {/* asistente con IA (consultas y acciones con confirmación) */}
-      <AsistenteChat />
+      {/* asistente con IA (consultas y acciones con confirmación): solo superadmin */}
+      {esSuperadmin && <AsistenteChat />}
       {/* botón "?", manual por sección y recorridos guiados */}
       <Ayuda />
     </div>

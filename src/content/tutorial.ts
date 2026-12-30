@@ -263,6 +263,8 @@ export type ContextoBienvenida = {
   rol: string;
   secciones: string[];
   puedeRegistrar: boolean;
+  /** el asistente con IA solo lo ve el superadmin */
+  conAsistente?: boolean;
 };
 
 export function pasosBienvenida(c: ContextoBienvenida): PasoTour[] {
@@ -290,11 +292,15 @@ export function pasosBienvenida(c: ContextoBienvenida): PasoTour[] {
       texto: "Aquí se abre la sección elegida. Todo está en vivo: lo que hacen tus compañeros aparece al instante, sin recargar.",
       target: "main h1",
     },
-    {
-      titulo: "Asistente con IA",
-      texto: "Pregúntale cosas como “¿qué autos están en pintura?” o pídele que haga algo por ti; siempre te pide confirmación antes de cambiar datos. Atajo: Ctrl + J.",
-      target: '[data-tour="asistente"]',
-    },
+    ...(c.conAsistente
+      ? [
+          {
+            titulo: "Asistente con IA",
+            texto: "Pregúntale cosas como “¿qué autos están en pintura?” o pídele que haga cualquier cosa de la plataforma por ti, incluso gestionar cuentas y roles; siempre te pide confirmación antes de cambiar datos. Atajo: Ctrl + J.",
+            target: '[data-tour="asistente"]',
+          },
+        ]
+      : []),
     {
       titulo: "Tu cuenta",
       texto: "Pulsa tu nombre para ir a tu perfil (nombre y contraseña). El botón de al lado cierra la sesión.",

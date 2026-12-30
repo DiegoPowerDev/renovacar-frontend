@@ -296,8 +296,14 @@ export const useAsistenteStore = create<AsistenteState>((set, get) => {
       actualizar(mensajeId, { estado: "ejecutando" });
       let resultado: unknown;
       try {
-        resultado = await fn();
+        const r = await fn();
         actualizar(mensajeId, { estado: "hecho" });
+        // Explícito para el modelo: ya se confirmó y guardó; no debe volver a pedirlo
+        resultado = {
+          confirmado_y_guardado: true,
+          mensaje: "El usuario confirmó la tarjeta y la acción ya se guardó. No pidas confirmación; informa lo hecho.",
+          ...(r && typeof r === "object" && !Array.isArray(r) ? r : { resultado: r }),
+        };
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         actualizar(mensajeId, { estado: "error", detalle: msg });

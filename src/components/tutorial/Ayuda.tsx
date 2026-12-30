@@ -48,6 +48,7 @@ function useIniciarBienvenida() {
         rol: ROLE_INFO[rol].label,
         secciones: secciones.map((s) => s.title),
         puedeRegistrar: can("ordenes.write"),
+        conAsistente: profile.roles.includes("superadmin"),
       }),
     });
   };

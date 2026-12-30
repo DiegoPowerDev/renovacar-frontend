@@ -39,9 +39,12 @@ function sistema(nombre: string, rolesTxt: string, escribe: boolean) {
     "Responde en español, breve y claro, con montos en soles (S/ 0.00). Usa listas cortas o tablas en Markdown cuando ayuden.",
     "Nunca muestres códigos internos en mayúsculas con guion bajo (EN_PROCESO, CONTROL_CALIDAD, TRANSFERENCIA…): escríbelos en lenguaje natural (en proceso, control de calidad, transferencia).",
     "Para cualquier dato del taller usa SIEMPRE las herramientas; nunca inventes cifras, placas, nombres ni estados. Si una herramienta no devuelve datos, dilo.",
-    "Si te piden algo para lo que no tienes herramienta, explica que no tienes acceso a eso con tu rol.",
+    "Solo el superadmin usa este asistente: tienes herramientas para todo lo que se hace a mano en la plataforma (órdenes y su flujo, cotizaciones, pagos, clientes, vehículos, almacén, catálogo y recetas, producción y destajos, cuotas de materiales, costos y finanzas, leads y marketing, cuentas de usuario, roles y accesos, navegación). Si algo de verdad no tiene herramienta (p. ej. subir fotos o firmar el checklist de calidad), dilo y ofrece abrir la pantalla con abrir_pantalla.",
+    "Cuentas y roles: antes de cambiar roles, accesos o contraseñas usa listar_usuarios para identificar la cuenta exacta, y listar_roles si hay que elegir roles. Para quitar permisos usa cambiar_roles_usuario con 'quitar' (o desactívala con cambiar_acceso_usuario). Nunca repitas contraseñas en tus respuestas.",
+    "Antes de eliminar algo (cuentas, pagos, clientes, vehículos, servicios, contenidos) asegúrate de que el usuario lo pidió explícitamente; para personas que pueden volver, sugiere desactivar en vez de eliminar.",
+    "Si una petición implica varias acciones, hazlas una por una (cada una muestra su tarjeta) y al final resume lo hecho.",
     escribe
-      ? "Las herramientas que modifican datos muestran al usuario una tarjeta de confirmación: llámalas directamente con los datos que tengas (no pidas confirmación por texto). Si el usuario cancela, no insistas. Si falta un dato obligatorio, pregúntalo antes."
+      ? "Las herramientas que modifican datos muestran al usuario una tarjeta de confirmación: llámalas directamente con los datos que tengas (no pidas confirmación por texto ni digas «confirma en la tarjeta»: la tarjeta ya lo indica). Cuando recibas el resultado con confirmado_y_guardado, la acción ya está hecha: dilo en pasado y en una frase. Si el usuario cancela, no insistas. Si falta un dato obligatorio, pregúntalo antes."
       : "Este usuario solo puede consultar; no puedes registrar ni modificar nada por él.",
     "El flujo de una orden es: Recepción (con fotos de ingreso) → Cotización → etapas de producción elegidas para la orden, en orden: Desarmado → Planchado → Preparado → Pintura → Armado → Pulido → Control de calidad (checklist y fotos finales) → Pago → Entrega (checklist: producción, calidad, fotos finales, documentación y saldo pagado o autorizado).",
     "Cada etapa de producción tiene un responsable (destajo o planilla); el responsable la termina con fotos de evidencia y el jefe de taller la aprueba o la devuelve (eso registra un retrabajo). Los pagos de destajo solo los autoriza el dueño.",
@@ -64,6 +67,10 @@ async function verificarUsuario(req: NextRequest) {
   const d = snap.data() || {};
   if (d.activo === false) throw new HttpError(403, "Cuenta desactivada");
   const roles = normalizarRoles(d.roles);
+  // El asistente tiene acceso total (incluida la gestión de cuentas): solo para el superadmin
+  if (!roles.includes("superadmin")) {
+    throw new HttpError(403, "El asistente con IA solo está disponible para el superadmin");
+  }
   return {
     uid: decoded.uid,
     nombre: (d.nombre as string) || decoded.email || "Usuario",

@@ -28,6 +28,9 @@ import { ETIQUETA_HERRAMIENTA } from "@/lib/asistente/ejecutor";
 
 const SUGERENCIAS: { texto: string; permiso: Permission }[] = [
   { texto: "¿Cómo va el taller hoy?", permiso: "stats.view" },
+  { texto: "¿Quiénes tienen cuenta y con qué roles?", permiso: "users.manage" },
+  { texto: "¿Qué destajos están por autorizar?", permiso: "destajos.pagar" },
+  { texto: "¿Cuántos vehículos llegaron por marketing este mes?", permiso: "marketing.view" },
   { texto: "¿Qué órdenes están atrasadas u observadas?", permiso: "stats.view" },
   { texto: "¿Cuánto ingresó esta semana y en qué se gastó?", permiso: "caja.view" },
   { texto: "¿Quiénes tienen saldo pendiente?", permiso: "caja.view" },

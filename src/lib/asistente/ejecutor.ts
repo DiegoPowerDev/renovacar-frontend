@@ -35,6 +35,8 @@ import { actorActual, conOrigen, registrarActividad } from "@/lib/actividad";
 import type { Cliente } from "@/stores/useClientesStore";
 import type { Vehiculo } from "@/stores/useVehiculosStore";
 import { HERRAMIENTAS_POR_NOMBRE } from "@/lib/asistente/herramientas";
+// ejecutorAdmin importa los resolvedores de este archivo (solo los usa al ejecutar, no al cargar)
+import { ACCIONES_ADMIN, CONSULTAS_ADMIN, ETIQUETA_ADMIN } from "@/lib/asistente/ejecutorAdmin";
 import { estadoCotizacion, estadoOT, metodoPago, nivelStockLabel, tipoMovimiento } from "@/lib/etiquetas";
 
 type Args = Record<string, unknown>;
@@ -111,7 +113,7 @@ function resumenOrden(o: OrdenTrabajo, ahora = Date.now()) {
   };
 }
 
-async function resolverOrden(ref: unknown): Promise<OrdenTrabajo> {
+export async function resolverOrden(ref: unknown): Promise<OrdenTrabajo> {
   const txt = str(ref);
   if (!txt) throw new Error("Indica el número de orden o la placa");
   const ordenes = useOrdenesStore.getState().ordenes;
@@ -135,7 +137,7 @@ async function resolverOrden(ref: unknown): Promise<OrdenTrabajo> {
   return o;
 }
 
-function resolverMaterial(ref: unknown): Material {
+export function resolverMaterial(ref: unknown): Material {
   const t = norm(ref);
   if (!t) throw new Error("Indica el material");
   const mats = useAlmacenStore.getState().materiales.filter((m) => m.activo !== false);
@@ -173,7 +175,7 @@ function pasoValido(v: unknown): PasoId {
   return p;
 }
 
-function resolverCliente(ref: unknown): Cliente {
+export function resolverCliente(ref: unknown): Cliente {
   const t = norm(ref);
   const dig = String(ref ?? "").replace(/\D/g, "");
   if (!t) throw new Error("Indica el cliente");
@@ -192,7 +194,7 @@ function resolverCliente(ref: unknown): Cliente {
   throw new Error(`No encontré al cliente "${String(ref)}". Si es nuevo, primero créalo con crear_cliente.`);
 }
 
-function resolverVehiculo(ref: unknown): Vehiculo {
+export function resolverVehiculo(ref: unknown): Vehiculo {
   const p = normPlaca(ref);
   if (!p) throw new Error("Indica la placa");
   const v = useVehiculosStore.getState().vehiculos.find((x) => normPlaca(x.placa) === p);
@@ -1368,7 +1370,7 @@ export function esEscritura(nombre: string) {
 
 /** Ejecuta una consulta; los errores se devuelven al modelo como { error } */
 export async function ejecutarConsulta(nombre: string, args: Args): Promise<unknown> {
-  const fn = CONSULTAS[nombre];
+  const fn = CONSULTAS[nombre] ?? CONSULTAS_ADMIN[nombre];
   if (!fn) return { error: `Herramienta desconocida: ${nombre}` };
   const h = HERRAMIENTAS_POR_NOMBRE.get(nombre);
   if (h && h.permisos.length && !h.permisos.some((p) => can(p))) {
@@ -1383,7 +1385,7 @@ export async function ejecutarConsulta(nombre: string, args: Args): Promise<unkn
 
 /** Valida y arma la tarjeta de confirmación de una acción */
 export async function prepararAccion(nombre: string, args: Args): Promise<Propuesta> {
-  const fn = ACCIONES[nombre];
+  const fn = ACCIONES[nombre] ?? ACCIONES_ADMIN[nombre];
   if (!fn) throw new Error(`Acción desconocida: ${nombre}`);
   const h = HERRAMIENTAS_POR_NOMBRE.get(nombre);
   if (h && !h.permisos.some((p) => can(p))) throw new Error("Tu rol no puede realizar esta acción");
@@ -1412,4 +1414,5 @@ export const ETIQUETA_HERRAMIENTA: Record<string, string> = {
   entregar_material: "Entrega de material",
   registrar_entrada_almacen: "Ingreso de mercadería",
   registrar_gasto: "Gasto",
+  ...ETIQUETA_ADMIN,
 };

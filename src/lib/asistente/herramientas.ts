@@ -8,6 +8,7 @@
 // cambiar de proveedor sin tocar este archivo.
 
 import type { Permission } from "@/lib/roles";
+import { HERRAMIENTAS_ADMIN } from "@/lib/asistente/herramientasAdmin";
 
 export type EsquemaParam = {
   type: "object";
@@ -595,6 +596,9 @@ export const HERRAMIENTAS: Herramienta[] = [
     escritura: true,
   },
 ];
+
+// Resto de lo que se hace a mano en la app (cuentas, comercial, marketing, producción…)
+HERRAMIENTAS.push(...HERRAMIENTAS_ADMIN);
 
 export const HERRAMIENTAS_POR_NOMBRE = new Map(HERRAMIENTAS.map((h) => [h.nombre, h]));
 
